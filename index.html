@@ -1,0 +1,3292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Subtraid Surety Application System – Complete Business & Technical Deep Dive</title>
+<style>
+  /* ============================================================
+     RESET & BASE
+  ============================================================ */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --primary:    #1a3a5c;
+    --accent:     #2563eb;
+    --accent-lt:  #dbeafe;
+    --success:    #166534;
+    --success-lt: #dcfce7;
+    --warn:       #92400e;
+    --warn-lt:    #fef3c7;
+    --danger:     #991b1b;
+    --danger-lt:  #fee2e2;
+    --info:       #1e40af;
+    --info-lt:    #eff6ff;
+    --gray-50:    #f9fafb;
+    --gray-100:   #f3f4f6;
+    --gray-200:   #e5e7eb;
+    --gray-300:   #d1d5db;
+    --gray-600:   #4b5563;
+    --gray-700:   #374151;
+    --gray-800:   #1f2937;
+    --gray-900:   #111827;
+    --code-bg:    #0f172a;
+    --code-fg:    #e2e8f0;
+    --font-sans:  'Segoe UI', system-ui, -apple-system, sans-serif;
+    --font-mono:  'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+  }
+
+  html { font-size: 15px; }
+
+  body {
+    font-family: var(--font-sans);
+    color: var(--gray-800);
+    background: #fff;
+    line-height: 1.7;
+  }
+
+  /* ============================================================
+     PRINT STYLES
+  ============================================================ */
+  @media print {
+    body { font-size: 11pt; }
+    .cover-page { page-break-after: always; }
+    .toc-page   { page-break-after: always; }
+    .section    { page-break-before: always; }
+    .no-break   { page-break-inside: avoid; }
+    .page-break { page-break-after: always; }
+    nav, .print-hide { display: none !important; }
+    a { color: inherit; text-decoration: none; }
+    pre, code { font-size: 9pt; }
+    .flow-box  { border: 1px solid #ccc !important; }
+  }
+
+  /* ============================================================
+     LAYOUT
+  ============================================================ */
+  .page-wrapper {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 2rem;
+  }
+
+  /* ============================================================
+     COVER PAGE
+  ============================================================ */
+  .cover-page {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #0f2744 0%, #1a3a5c 50%, #1e4976 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 4rem 3rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .cover-page::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle at 30% 40%, rgba(37,99,235,0.15) 0%, transparent 50%),
+                radial-gradient(circle at 70% 60%, rgba(16,185,129,0.08) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  .cover-badge {
+    background: rgba(37,99,235,0.3);
+    border: 1px solid rgba(37,99,235,0.5);
+    color: #93c5fd;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 0.4rem 1.2rem;
+    border-radius: 999px;
+    margin-bottom: 2.5rem;
+  }
+
+  .cover-logo {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #60a5fa;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  .cover-title {
+    font-size: 2.8rem;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1.2;
+    margin-bottom: 1.2rem;
+    max-width: 700px;
+  }
+
+  .cover-title span { color: #60a5fa; }
+
+  .cover-subtitle {
+    font-size: 1.15rem;
+    color: #93c5fd;
+    font-weight: 400;
+    margin-bottom: 3rem;
+    max-width: 560px;
+    line-height: 1.6;
+  }
+
+  .cover-divider {
+    width: 80px;
+    height: 3px;
+    background: linear-gradient(90deg, #2563eb, #60a5fa);
+    border-radius: 2px;
+    margin: 0 auto 3rem;
+  }
+
+  .cover-meta {
+    display: flex;
+    gap: 3rem;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .cover-meta-item {
+    text-align: center;
+  }
+
+  .cover-meta-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: #64748b;
+    margin-bottom: 0.3rem;
+  }
+
+  .cover-meta-value {
+    font-size: 0.9rem;
+    color: #cbd5e1;
+    font-weight: 500;
+  }
+
+  .cover-footer {
+    position: absolute;
+    bottom: 2rem;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 0.75rem;
+    color: #475569;
+  }
+
+  /* ============================================================
+     TABLE OF CONTENTS
+  ============================================================ */
+  .toc-page {
+    padding: 4rem 3rem;
+    min-height: 100vh;
+    background: var(--gray-50);
+  }
+
+  .toc-header {
+    margin-bottom: 2.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 3px solid var(--accent);
+  }
+
+  .toc-header h2 {
+    font-size: 1.8rem;
+    color: var(--primary);
+    font-weight: 700;
+  }
+
+  .toc-list {
+    list-style: none;
+    counter-reset: toc-counter;
+  }
+
+  .toc-item {
+    counter-increment: toc-counter;
+    display: flex;
+    align-items: baseline;
+    padding: 0.55rem 0;
+    border-bottom: 1px dashed var(--gray-200);
+  }
+
+  .toc-item::before {
+    content: counter(toc-counter, decimal-leading-zero);
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--accent);
+    min-width: 2.5rem;
+    font-family: var(--font-mono);
+  }
+
+  .toc-item a {
+    color: var(--gray-700);
+    text-decoration: none;
+    font-size: 1rem;
+    font-weight: 500;
+    flex: 1;
+  }
+
+  .toc-item a:hover { color: var(--accent); }
+
+  .toc-item .toc-dots {
+    flex: 1;
+    border-bottom: 1px dotted var(--gray-300);
+    margin: 0 0.8rem;
+    min-width: 2rem;
+  }
+
+  .toc-item .toc-page-num {
+    font-size: 0.8rem;
+    color: var(--gray-600);
+    font-family: var(--font-mono);
+  }
+
+  .toc-sub {
+    list-style: none;
+    padding-left: 2.5rem;
+  }
+
+  .toc-sub .toc-item {
+    padding: 0.3rem 0;
+  }
+
+  .toc-sub .toc-item::before {
+    content: '—';
+    color: var(--gray-300);
+    font-size: 0.8rem;
+  }
+
+  .toc-sub .toc-item a {
+    font-size: 0.9rem;
+    font-weight: 400;
+    color: var(--gray-600);
+  }
+
+  /* ============================================================
+     SECTION STRUCTURE
+  ============================================================ */
+  .section {
+    padding: 4rem 3rem;
+    border-bottom: 1px solid var(--gray-200);
+  }
+
+  .section:nth-child(even) {
+    background: var(--gray-50);
+  }
+
+  .section-number {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    margin-bottom: 0.5rem;
+  }
+
+  .section-title {
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--primary);
+    margin-bottom: 0.5rem;
+    line-height: 1.2;
+  }
+
+  .section-subtitle {
+    font-size: 1rem;
+    color: var(--gray-600);
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 2px solid var(--gray-200);
+  }
+
+  h3 {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--primary);
+    margin: 2rem 0 0.8rem;
+    padding-left: 0.8rem;
+    border-left: 4px solid var(--accent);
+  }
+
+  h4 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--gray-700);
+    margin: 1.5rem 0 0.5rem;
+  }
+
+  p {
+    margin-bottom: 1rem;
+    color: var(--gray-700);
+    line-height: 1.75;
+  }
+
+  ul, ol {
+    margin: 0.5rem 0 1rem 1.5rem;
+    color: var(--gray-700);
+  }
+
+  li { margin-bottom: 0.4rem; line-height: 1.65; }
+
+  strong { color: var(--gray-900); font-weight: 600; }
+
+  /* ============================================================
+     CALLOUT BOXES
+  ============================================================ */
+  .callout {
+    border-radius: 8px;
+    padding: 1.2rem 1.5rem;
+    margin: 1.5rem 0;
+    border-left: 5px solid;
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+  }
+
+  .callout-icon {
+    font-size: 1.3rem;
+    flex-shrink: 0;
+    margin-top: 0.1rem;
+  }
+
+  .callout-body { flex: 1; }
+
+  .callout-title {
+    font-weight: 700;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.4rem;
+  }
+
+  .callout-text { font-size: 0.95rem; line-height: 1.65; margin: 0; }
+
+  .callout.info    { background: var(--info-lt);    border-color: var(--accent);  color: var(--info);    }
+  .callout.success { background: var(--success-lt); border-color: #16a34a;        color: var(--success); }
+  .callout.warning { background: var(--warn-lt);    border-color: #d97706;        color: var(--warn);    }
+  .callout.danger  { background: var(--danger-lt);  border-color: #dc2626;        color: var(--danger);  }
+
+  .callout.info    .callout-title { color: var(--accent);  }
+  .callout.success .callout-title { color: #16a34a;        }
+  .callout.warning .callout-title { color: #d97706;        }
+  .callout.danger  .callout-title { color: #dc2626;        }
+
+  /* ============================================================
+     TABLES
+  ============================================================ */
+  .table-wrapper {
+    overflow-x: auto;
+    margin: 1.5rem 0;
+    border-radius: 8px;
+    border: 1px solid var(--gray-200);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+
+  thead {
+    background: var(--primary);
+    color: #fff;
+  }
+
+  thead th {
+    padding: 0.85rem 1rem;
+    text-align: left;
+    font-weight: 600;
+    font-size: 0.8rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  tbody tr { border-bottom: 1px solid var(--gray-100); }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:nth-child(even) { background: var(--gray-50); }
+  tbody tr:hover { background: var(--accent-lt); }
+
+  td {
+    padding: 0.75rem 1rem;
+    vertical-align: top;
+    color: var(--gray-700);
+    line-height: 1.55;
+  }
+
+  td code {
+    background: var(--gray-100);
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    color: var(--accent);
+    font-family: var(--font-mono);
+  }
+
+  /* ============================================================
+     CODE BLOCKS
+  ============================================================ */
+  pre {
+    background: var(--code-bg);
+    color: var(--code-fg);
+    border-radius: 10px;
+    padding: 1.5rem;
+    overflow-x: auto;
+    margin: 1.5rem 0;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    line-height: 1.65;
+    border: 1px solid #1e293b;
+    position: relative;
+  }
+
+  pre .lang-label {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.8rem;
+    font-size: 0.65rem;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-family: var(--font-mono);
+  }
+
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+  }
+
+  p code, li code {
+    background: var(--gray-100);
+    color: #be185d;
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+    font-size: 0.82em;
+  }
+
+  /* Syntax highlighting */
+  .kw  { color: #c084fc; }  /* keywords */
+  .str { color: #86efac; }  /* strings */
+  .cmt { color: #64748b; font-style: italic; }  /* comments */
+  .fn  { color: #60a5fa; }  /* functions */
+  .num { color: #fb923c; }  /* numbers */
+  .typ { color: #34d399; }  /* types */
+  .op  { color: #f472b6; }  /* operators */
+  .var { color: #e2e8f0; }  /* variables */
+  .prop{ color: #fbbf24; }  /* properties */
+
+  /* ============================================================
+     FLOW DIAGRAMS
+  ============================================================ */
+  .flow-container {
+    background: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: 10px;
+    padding: 2rem;
+    margin: 1.5rem 0;
+    overflow-x: auto;
+  }
+
+  .flow-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    margin-bottom: 1.5rem;
+    font-family: var(--font-mono);
+  }
+
+  .flow-diagram {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    line-height: 1.8;
+    color: var(--gray-700);
+    white-space: pre;
+  }
+
+  .flow-box {
+    display: inline-block;
+    background: #fff;
+    border: 2px solid var(--accent);
+    border-radius: 6px;
+    padding: 0.3rem 0.8rem;
+    color: var(--primary);
+    font-weight: 600;
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+
+  .flow-box.terminal {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+    border-radius: 999px;
+  }
+
+  .flow-box.decision {
+    background: var(--warn-lt);
+    border-color: #d97706;
+    color: var(--warn);
+    transform: rotate(0deg);
+  }
+
+  .flow-box.success {
+    background: var(--success-lt);
+    border-color: #16a34a;
+    color: var(--success);
+  }
+
+  .flow-box.danger {
+    background: var(--danger-lt);
+    border-color: #dc2626;
+    color: var(--danger);
+  }
+
+  .flow-box.auto {
+    background: #f0fdf4;
+    border-color: #86efac;
+    border-style: dashed;
+    color: #166534;
+  }
+
+  .flow-arrow {
+    text-align: center;
+    color: var(--gray-400);
+    font-size: 1.2rem;
+    line-height: 1.4;
+    margin: 0.2rem 0;
+  }
+
+  .flow-label {
+    font-size: 0.72rem;
+    color: var(--gray-500);
+    font-style: italic;
+    text-align: center;
+    margin: -0.2rem 0 0.2rem;
+  }
+
+  .flow-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.3rem 0;
+    flex-wrap: wrap;
+  }
+
+  .flow-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+  }
+
+  /* ============================================================
+     STATUS BADGES
+  ============================================================ */
+  .badge {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    font-family: var(--font-mono);
+    white-space: nowrap;
+  }
+
+  .badge-blue   { background: var(--accent-lt); color: var(--accent); }
+  .badge-green  { background: var(--success-lt); color: var(--success); }
+  .badge-yellow { background: var(--warn-lt); color: var(--warn); }
+  .badge-red    { background: var(--danger-lt); color: var(--danger); }
+  .badge-gray   { background: var(--gray-100); color: var(--gray-600); }
+  .badge-purple { background: #f3e8ff; color: #7c3aed; }
+
+  /* ============================================================
+     HIGHLIGHT CARDS
+  ============================================================ */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.2rem;
+    margin: 1.5rem 0;
+  }
+
+  .card {
+    background: #fff;
+    border: 1px solid var(--gray-200);
+    border-radius: 10px;
+    padding: 1.4rem;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+  }
+
+  .card-icon {
+    font-size: 1.8rem;
+    margin-bottom: 0.8rem;
+  }
+
+  .card-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 0.5rem;
+  }
+
+  .card-text {
+    font-size: 0.85rem;
+    color: var(--gray-600);
+    line-height: 1.6;
+  }
+
+  /* ============================================================
+     INSIGHT BLOCKS
+  ============================================================ */
+  .insight-block {
+    background: linear-gradient(135deg, #eff6ff 0%, #f0fdf4 100%);
+    border: 1px solid #bfdbfe;
+    border-radius: 10px;
+    padding: 1.5rem;
+    margin: 1.5rem 0;
+  }
+
+  .insight-block h4 {
+    color: var(--accent);
+    margin-top: 0;
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .insight-block p {
+    margin-bottom: 0;
+    font-size: 0.92rem;
+  }
+
+  /* ============================================================
+     NUMBERED STEPS
+  ============================================================ */
+  .steps {
+    counter-reset: step-counter;
+    list-style: none;
+    margin: 1rem 0;
+    padding: 0;
+  }
+
+  .steps li {
+    counter-increment: step-counter;
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    align-items: flex-start;
+  }
+
+  .steps li::before {
+    content: counter(step-counter);
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 0.15rem;
+    font-family: var(--font-mono);
+  }
+
+  .steps li .step-content { flex: 1; }
+  .steps li .step-title { font-weight: 600; color: var(--gray-800); margin-bottom: 0.2rem; }
+  .steps li .step-desc  { font-size: 0.9rem; color: var(--gray-600); }
+
+  /* ============================================================
+     DIVIDERS & SPACING
+  ============================================================ */
+  .divider {
+    border: none;
+    border-top: 2px solid var(--gray-200);
+    margin: 2rem 0;
+  }
+
+  .spacer-sm { height: 1rem; }
+  .spacer-md { height: 2rem; }
+  .spacer-lg { height: 3rem; }
+
+  /* ============================================================
+     NAVIGATION (screen only)
+  ============================================================ */
+  .sticky-nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--gray-200);
+    padding: 0.6rem 2rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    font-size: 0.8rem;
+  }
+
+  .sticky-nav a {
+    color: var(--gray-600);
+    text-decoration: none;
+    padding: 0.3rem 0.6rem;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+
+  .sticky-nav a:hover { background: var(--accent-lt); color: var(--accent); }
+
+  .sticky-nav .nav-brand {
+    font-weight: 700;
+    color: var(--primary);
+    margin-right: 1rem;
+    font-size: 0.85rem;
+  }
+
+  @media (max-width: 768px) {
+    .sticky-nav { display: none; }
+    .cover-title { font-size: 1.8rem; }
+    .section { padding: 2rem 1.5rem; }
+    .toc-page { padding: 2rem 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     NAVIGATION (screen only)
+============================================================ -->
+<nav class="sticky-nav print-hide">
+  <span class="nav-brand">⚡ Subtraid Docs</span>
+  <a href="#cover">Cover</a>
+  <a href="#toc">Contents</a>
+  <a href="#s1">Business</a>
+  <a href="#s2">Scenario</a>
+  <a href="#s3">Actors</a>
+  <a href="#s4">Statuses</a>
+  <a href="#s5">Internals</a>
+  <a href="#s6">Transitions</a>
+  <a href="#s7">Reopening</a>
+  <a href="#s8">Tasks</a>
+  <a href="#s9">Database</a>
+  <a href="#s10">Diagrams</a>
+  <a href="#s11">Business Insights</a>
+  <a href="#s12">Tech Insights</a>
+  <a href="#s13">Hidden</a>
+  <a href="#s14">Advice</a>
+  <a href="#s15">Learnings</a>
+</nav>
+
+<!-- ============================================================
+     COVER PAGE
+============================================================ -->
+<div class="cover-page" id="cover">
+  <div class="cover-badge">Enterprise Architecture Documentation</div>
+  <div class="cover-logo">⚡ Subtraid Platform</div>
+  <h1 class="cover-title">
+    Surety Application System<br>
+    <span>Complete Business &amp; Technical Deep Dive</span>
+  </h1>
+  <p class="cover-subtitle">
+    Enterprise Workflow, Application Lifecycle &amp; Backend Architecture —
+    A comprehensive onboarding handbook for engineers joining the Subtraid platform team.
+  </p>
+  <div class="cover-divider"></div>
+  <div class="cover-meta">
+    <div class="cover-meta-item">
+      <div class="cover-meta-label">Document Type</div>
+      <div class="cover-meta-value">Architecture Handbook</div>
+    </div>
+    <div class="cover-meta-item">
+      <div class="cover-meta-label">Generated</div>
+      <div class="cover-meta-value">May 2026</div>
+    </div>
+    <div class="cover-meta-item">
+      <div class="cover-meta-label">Version</div>
+      <div class="cover-meta-value">1.0.0</div>
+    </div>
+    <div class="cover-meta-item">
+      <div class="cover-meta-label">Audience</div>
+      <div class="cover-meta-value">Backend Engineers</div>
+    </div>
+    <div class="cover-meta-item">
+      <div class="cover-meta-label">Stack</div>
+      <div class="cover-meta-value">Node.js · Prisma · MySQL</div>
+    </div>
+  </div>
+  <div class="cover-footer">
+    Subtraid Insurance API · Confidential Internal Documentation · Do Not Distribute
+  </div>
+</div>
+
+<!-- ============================================================
+     TABLE OF CONTENTS
+============================================================ -->
+<div class="toc-page" id="toc">
+  <div class="toc-header">
+    <h2>📋 Table of Contents</h2>
+  </div>
+  <ol class="toc-list">
+    <li class="toc-item">
+      <a href="#s1">High-Level Business Explanation</a>
+      <span class="toc-dots"></span>
+      <span class="toc-page-num">§ 1</span>
+    </li>
+    <li class="toc-item">
+      <a href="#s2">Real-World Example Scenario</a>
+      <span class="toc-dots"></span>
+      <span class="toc-page-num">§ 2</span>
+    </li>
+    <li class="toc-item">
+      <a href="#s3">Actor Breakdown</a>
+      <span class="toc-dots"></span>
+      <span class="toc-page-num">§ 3</span>
+    </li>
+    <li class="toc-item">
+      <a href="#s4">Complete Application Status Journey</a>
+      <span class="toc-dots"></span>
+      <span class="toc-page-num">§ 4</span>
+    </li>
+    <li class="toc-item">
+      <a href="#s5">Backend Workflow Internals</a>
+      <span class="toc-dots"></span>
+      <span class="toc-page-num">§ 5</span>
+    </li>
+    <li class="toc-item">
+      <a href="#s6">Transition Rules</a>
+      <span class="toc-dots"></span>
+      <span class="toc-page-num">§ 6</span>
+    </li>
+    <li class="toc-item">
+      <a href="#s7">Reopening Workflow Deep Dive</a>
+      <span class="toc-dots"></span>
+      <span class="toc-page-num">§ 7</span>
+    </li>
+    <li class="toc-item">
+      <a href="#s8">Task System Architecture</a>
+      <span class="toc-dots"></span>
+      <span class="toc-page-num">§ 8</span>
+    </li>
+    <li class="toc-item">
+      <a href="#s9">Database + Prisma Architecture</a>
+      <span class="toc-dots"></span>
+      <span class="toc-page-num">§ 9</span>
+    </li>
+    <li class="toc-item">
+      <a href="#s10">Full Lifecycle Diagrams</a>
+      <span class="toc-dots"></span>
+      <span class="toc-page-num">§ 10</span>
+    </li>
+    <li class="toc-item">
+      <a href="#s11">Important Business Insights</a>
+      <span class="toc-dots"></span>
+      <span class="toc-page-num">§ 11</span>
+    </li>
+    <li class="toc-item">
+      <a href="#s12">Important Technical Insights</a>
+      <span class="toc-dots"></span>
+      <span class="toc-page-num">§ 12</span>
+    </li>
+    <li class="toc-item">
+      <a href="#s13">Hidden Complexities</a>
+      <span class="toc-dots"></span>
+      <span class="toc-page-num">§ 13</span>
+    </li>
+    <li class="toc-item">
+      <a href="#s14">Advice for New Developers</a>
+      <span class="toc-dots"></span>
+      <span class="toc-page-num">§ 14</span>
+    </li>
+    <li class="toc-item">
+      <a href="#s15">Key Architectural Learnings</a>
+      <span class="toc-dots"></span>
+      <span class="toc-page-num">§ 15</span>
+    </li>
+  </ol>
+</div>
+
+<!-- ============================================================
+     SECTION 1 — HIGH LEVEL BUSINESS EXPLANATION
+============================================================ -->
+<div class="section" id="s1">
+  <div class="section-number">Section 01</div>
+  <h2 class="section-title">High-Level Business Explanation</h2>
+  <p class="section-subtitle">What this system is, what problem it solves, and why it exists</p>
+
+  <h3>What Is This System?</h3>
+  <p>
+    This is a <strong>Surety Bond &amp; Line of Credit (LOC) management platform</strong> called <strong>Subtraid</strong>.
+    It digitizes and orchestrates the entire workflow between three parties: a contractor, a broker, and a surety company.
+  </p>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-icon">🏗️</div>
+      <div class="card-title">Contractor</div>
+      <div class="card-text">A construction company that needs financial guarantees to bid on or execute construction projects.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🤝</div>
+      <div class="card-title">Broker</div>
+      <div class="card-text">An insurance intermediary who packages and submits the application on behalf of the contractor.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🏦</div>
+      <div class="card-title">Surety Company</div>
+      <div class="card-text">An insurance/bonding company that reviews and approves or declines the application.</div>
+    </div>
+  </div>
+
+  <h3>What Real-World Problem Does It Solve?</h3>
+  <p>
+    In the construction industry, project owners (called "obligees") require contractors to prove financial trustworthiness
+    before awarding contracts. This proof comes in the form of <strong>surety bonds</strong> — financial guarantees issued
+    by a surety company that say: "If this contractor fails to complete the project, we will pay."
+  </p>
+  <p>
+    Before this system existed, the entire process was manual: paper forms, email attachments, phone calls, and spreadsheets.
+    Subtraid replaces all of that with a structured digital workflow where:
+  </p>
+  <ul>
+    <li>Forms are assigned, tracked, and validated electronically</li>
+    <li>Every status change is logged in an audit trail</li>
+    <li>Emails and in-app notifications are sent automatically</li>
+    <li>The broker can see exactly where every application stands at any moment</li>
+    <li>The contractor can fill out their portion from their own portal</li>
+  </ul>
+
+  <h3>Two Core Product Types</h3>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>What It Is</th>
+          <th>Real-World Analogy</th>
+          <th>Code Enum</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Surety LOC (Facility)</strong></td>
+          <td>A pre-approved credit line that allows the contractor to request individual bonds</td>
+          <td>Like a credit card approval — you get a limit, then use it for individual purchases</td>
+          <td><code>SuretyProductFacilityType.Facility</code></td>
+        </tr>
+        <tr>
+          <td><strong>Bond</strong></td>
+          <td>A specific financial guarantee for a specific project</td>
+          <td>Like using your credit card for one specific purchase</td>
+          <td><code>SuretyProductBondType.BidBond</code>, <code>FinalBond</code>, etc.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout info">
+    <div class="callout-icon">💡</div>
+    <div class="callout-body">
+      <div class="callout-title">Key Business Rule</div>
+      <p class="callout-text">
+        A contractor <strong>must have an approved Facility (LOC)</strong> before they can apply for individual Bonds.
+        This is enforced in code: <code>applicationProductSelectionService.createApplication()</code> throws
+        <em>"Cannot create a bond application without an active facility"</em> if no facility exists.
+      </p>
+    </div>
+  </div>
+
+  <h3>Application Types Supported</h3>
+  <p>The system supports 19 distinct application types, covering all combinations of facility and bond products:</p>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr><th>Category</th><th>Application Types</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Facility Only</strong></td>
+          <td><code>Facility</code>, <code>FacilityAmendment</code>, <code>FacilityRenewal</code></td>
+        </tr>
+        <tr>
+          <td><strong>Bond Only</strong></td>
+          <td><code>PreQualificationLetter</code>, <code>BidBond</code>, <code>FinalBond</code>, <code>LienHoldbackBond</code>, <code>BondRider</code></td>
+        </tr>
+        <tr>
+          <td><strong>Combined (LOC + Bond)</strong></td>
+          <td><code>FacilityBidBond</code>, <code>FacilityFinalBond</code>, <code>FacilityPreQualificationLetter</code>, <code>FacilityLienHoldbackBond</code></td>
+        </tr>
+        <tr>
+          <td><strong>Renewal + Bond</strong></td>
+          <td><code>FacilityRenewalBidBond</code>, <code>FacilityRenewalFinalBond</code>, etc.</td>
+        </tr>
+        <tr>
+          <td><strong>Amendment + Bond</strong></td>
+          <td><code>FacilityAmendmentBidBond</code>, <code>FacilityAmendmentFinalBond</code>, etc.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+<!-- SECTION 2 -->
+<div class="section" id="s2">
+  <div class="section-number">Section 02</div>
+  <h2 class="section-title">Real-World Example Scenario</h2>
+  <p class="section-subtitle">A concrete walkthrough of the entire lifecycle using a real business case</p>
+
+  <div class="callout success">
+    <div class="callout-icon">🏗️</div>
+    <div class="callout-body">
+      <div class="callout-title">The Scenario</div>
+      <p class="callout-text">
+        <strong>ABC Construction Ltd.</strong> wants to bid on a $10M government hospital building project.
+        The government (the "obligee") requires a <strong>Bid Bond</strong> — a guarantee that if ABC wins the bid,
+        they will actually sign the construction contract. If they don't, the surety company pays the difference.
+      </p>
+    </div>
+  </div>
+
+  <h3>Step-by-Step Journey</h3>
+  <ol class="steps">
+    <li>
+      <div class="step-content">
+        <div class="step-title">Broker Creates the Application</div>
+        <div class="step-desc">
+          ABC's broker logs into Subtraid and creates a <strong>Bid Bond</strong> application for ABC Construction.
+          Since ABC already has an approved Facility (LOC), the system allows this.
+          Status: <span class="badge badge-blue">Draft_New</span>
+        </div>
+      </div>
+    </li>
+    <li>
+      <div class="step-content">
+        <div class="step-title">Broker Fills Out Forms</div>
+        <div class="step-desc">
+          The broker fills out the project details, project parties, and bid bond specifics.
+          Some forms (like personal financials) are assigned to ABC's owners to fill out themselves.
+        </div>
+      </div>
+    </li>
+    <li>
+      <div class="step-content">
+        <div class="step-title">Contractor Fills Assigned Forms</div>
+        <div class="step-desc">
+          ABC's contact person receives an email notification. They log in, fill out the assigned forms,
+          and click "Return to Broker." Task status: <span class="badge badge-yellow">Returned</span>
+        </div>
+      </div>
+    </li>
+    <li>
+      <div class="step-content">
+        <div class="step-title">Broker Reviews and Completes All Tasks</div>
+        <div class="step-desc">
+          The broker reviews each returned form and marks them as complete.
+          When the last task is completed, the application automatically moves to:
+          <span class="badge badge-blue">ClientReview_ReadyForReview</span>
+        </div>
+      </div>
+    </li>
+    <li>
+      <div class="step-content">
+        <div class="step-title">Optional: Broker Sends for Client Final Review</div>
+        <div class="step-desc">
+          The broker optionally sends the entire application to ABC for a final sign-off.
+          ABC reviews every form and either approves or requests minor changes.
+          Status: <span class="badge badge-purple">ClientReview_InClientReview</span>
+        </div>
+      </div>
+    </li>
+    <li>
+      <div class="step-content">
+        <div class="step-title">Application Ready for Submission</div>
+        <div class="step-desc">
+          Once all reviews are complete, the application moves to:
+          <span class="badge badge-yellow">PendingSuretyApproval_ReadyForSubmission</span>.
+          The broker now submits the package to the surety company externally (outside the system).
+        </div>
+      </div>
+    </li>
+    <li>
+      <div class="step-content">
+        <div class="step-title">Surety Company Makes a Decision</div>
+        <div class="step-desc">
+          The surety underwriter reviews the package and approves the Bid Bond.
+          The broker enters this decision in Subtraid.
+          Status: <span class="badge badge-green">PendingSuretyApproval_Closed</span> (Approved)
+        </div>
+      </div>
+    </li>
+    <li>
+      <div class="step-content">
+        <div class="step-title">Bid Bond Issued — Waiting for Outcome</div>
+        <div class="step-desc">
+          The Bid Bond is issued. ABC submits their bid to the government.
+          Status: <span class="badge badge-blue">PendingBidOutcome_InBidding</span>
+        </div>
+      </div>
+    </li>
+    <li>
+      <div class="step-content">
+        <div class="step-title">Bid Outcome Recorded</div>
+        <div class="step-desc">
+          <strong>If ABC wins:</strong> Status → <span class="badge badge-green">PendingBidOutcome_ContractAwarded</span>.
+          The broker can now convert this to a Final Bond application.<br>
+          <strong>If ABC loses:</strong> Status → <span class="badge badge-red">PendingBidOutcome_ContractLost</span>. Done.
+        </div>
+      </div>
+    </li>
+  </ol>
+</div>
+<!-- SECTION 3 -->
+<div class="section" id="s3">
+  <div class="section-number">Section 03</div>
+  <h2 class="section-title">Actor Breakdown</h2>
+  <p class="section-subtitle">Every person and system involved in the workflow, their roles, and their technical identifiers</p>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Actor</th>
+          <th>Who They Are</th>
+          <th>What They Do in the System</th>
+          <th>Technical Role</th>
+          <th>Can Create Apps?</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>🏗️ Contractor</strong></td>
+          <td>The construction company applying for bonds/LOC</td>
+          <td>Fills out assigned forms, submits bond requests, reviews final application</td>
+          <td><code>Role.Contractor</code></td>
+          <td>✅ Bond requests only</td>
+        </tr>
+        <tr>
+          <td><strong>🤝 Broker</strong></td>
+          <td>Insurance intermediary managing the application</td>
+          <td>Creates applications, assigns tasks, reviews forms, submits to surety, enters decisions</td>
+          <td><code>Role.Broker</code></td>
+          <td>✅ All types</td>
+        </tr>
+        <tr>
+          <td><strong>🏢 Brokerage</strong></td>
+          <td>The firm the broker belongs to</td>
+          <td>Manages broker accounts, subscription plans, credits</td>
+          <td><code>Role.Brokerage</code></td>
+          <td>❌</td>
+        </tr>
+        <tr>
+          <td><strong>👤 Shareholder</strong></td>
+          <td>Individual owners of the contractor company</td>
+          <td>Fills out personal financial statements via email link</td>
+          <td>No login role — identified by ownership node ID (<code>keyId</code>)</td>
+          <td>❌</td>
+        </tr>
+        <tr>
+          <td><strong>🏦 Surety Company</strong></td>
+          <td>The insurance company that approves/declines</td>
+          <td>External entity — decision entered manually by broker in the system</td>
+          <td>Not a system user</td>
+          <td>❌</td>
+        </tr>
+        <tr>
+          <td><strong>🔍 Review Agent</strong></td>
+          <td>Internal Subtraid staff reviewer</td>
+          <td>Reviews bond forms uploaded to the system</td>
+          <td><code>Role.ReviewAgent</code></td>
+          <td>❌</td>
+        </tr>
+        <tr>
+          <td><strong>⚙️ Admin</strong></td>
+          <td>System administrator</td>
+          <td>Platform management, configuration</td>
+          <td><code>Role.Admin</code></td>
+          <td>❌</td>
+        </tr>
+        <tr>
+          <td><strong>🤖 Cron Jobs</strong></td>
+          <td>Automated background processes</td>
+          <td>Auto-close expired bid bonds, send reminders, process documents</td>
+          <td>System process</td>
+          <td>❌</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout warning">
+    <div class="callout-icon">⚠️</div>
+    <div class="callout-body">
+      <div class="callout-title">Important: Shareholders Are Not System Users</div>
+      <p class="callout-text">
+        Shareholders (company owners who fill out personal financial forms) do not have login accounts.
+        They are identified by their node ID in the ownership chart (<code>keyId</code> on the task).
+        They receive email links to fill out their forms. This is why the personal financial task
+        has special handling throughout the codebase.
+      </p>
+    </div>
+  </div>
+
+  <h3>Broker vs Brokerage — What's the Difference?</h3>
+  <p>
+    A <strong>Brokerage</strong> is the company (e.g., "Smith Insurance Group"). A <strong>Broker</strong> is an
+    individual employee of that brokerage. One brokerage can have many brokers. The subscription plan and credits
+    belong to the <strong>brokerage</strong>, not the individual broker. When a broker creates an application,
+    credits are deducted from their brokerage's plan.
+  </p>
+</div>
+<!-- SECTION 4 -->
+<div class="section" id="s4">
+  <div class="section-number">Section 04</div>
+  <h2 class="section-title">Complete Application Status Journey</h2>
+  <p class="section-subtitle">Every status explained in business terms, with the exact code location where each transition happens</p>
+
+  <h3>Status Overview Map</h3>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Status</th>
+          <th>Stage</th>
+          <th>Business Meaning</th>
+          <th>Who Sees It</th>
+          <th>Terminal?</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>Contractor_Draft</code></td>
+          <td><span class="badge badge-gray">Draft</span></td>
+          <td>Contractor started a bond request but hasn't submitted to broker yet</td>
+          <td>Contractor only</td>
+          <td>❌</td>
+        </tr>
+        <tr>
+          <td><code>Contractor_Submitted</code></td>
+          <td><span class="badge badge-gray">Draft</span></td>
+          <td>Contractor submitted their bond request to the broker</td>
+          <td>Broker (as "New Request")</td>
+          <td>❌</td>
+        </tr>
+        <tr>
+          <td><code>Draft_New</code></td>
+          <td><span class="badge badge-gray">Draft</span></td>
+          <td>Broker is actively working on the application — forms being filled</td>
+          <td>Broker</td>
+          <td>❌</td>
+        </tr>
+        <tr>
+          <td><code>Draft_FormReturned</code></td>
+          <td><span class="badge badge-gray">Draft</span></td>
+          <td>A form was returned by contractor (legacy/planned status)</td>
+          <td>Broker</td>
+          <td>❌</td>
+        </tr>
+        <tr>
+          <td><code>ClientReview_ReadyForReview</code></td>
+          <td><span class="badge badge-blue">Client Review</span></td>
+          <td>All forms completed — ready to send to contractor for final sign-off</td>
+          <td>Broker</td>
+          <td>❌</td>
+        </tr>
+        <tr>
+          <td><code>ClientReview_InClientReview</code></td>
+          <td><span class="badge badge-blue">Client Review</span></td>
+          <td>Contractor is actively reviewing the full application</td>
+          <td>Broker + Contractor</td>
+          <td>❌</td>
+        </tr>
+        <tr>
+          <td><code>ClientReview_FormReturned</code></td>
+          <td><span class="badge badge-blue">Client Review</span></td>
+          <td>Contractor returned a form during review (legacy/planned)</td>
+          <td>Broker</td>
+          <td>❌</td>
+        </tr>
+        <tr>
+          <td><code>PendingSuretyApproval_ReadyForSubmission</code></td>
+          <td><span class="badge badge-yellow">Underwriting</span></td>
+          <td>Application 100% complete — ready to submit to surety company</td>
+          <td>Broker</td>
+          <td>❌</td>
+        </tr>
+        <tr>
+          <td><code>PendingSuretyApproval_Reopened</code></td>
+          <td><span class="badge badge-yellow">Underwriting</span></td>
+          <td>Broker reopened a task to make corrections before surety decides</td>
+          <td>Broker</td>
+          <td>❌</td>
+        </tr>
+        <tr>
+          <td><code>PendingSuretyApproval_Reopened_By_Contractor</code></td>
+          <td><span class="badge badge-yellow">Underwriting</span></td>
+          <td>Contractor requested to reopen a task to make corrections</td>
+          <td>Broker + Contractor</td>
+          <td>❌</td>
+        </tr>
+        <tr>
+          <td><code>PendingSuretyApproval_Closed</code></td>
+          <td><span class="badge badge-green">Decision</span></td>
+          <td>Surety company made a decision (Approved or Declined)</td>
+          <td>Broker + Contractor</td>
+          <td>✅</td>
+        </tr>
+        <tr>
+          <td><code>PendingBidOutcome_InBidding</code></td>
+          <td><span class="badge badge-purple">Bidding</span></td>
+          <td>Bid Bond issued — contractor submitted their bid, waiting for result</td>
+          <td>Broker + Contractor</td>
+          <td>✅</td>
+        </tr>
+        <tr>
+          <td><code>PendingBidOutcome_BidClosed</code></td>
+          <td><span class="badge badge-purple">Bidding</span></td>
+          <td>Bid acceptance period expired — auto-closed by system</td>
+          <td>Broker + Contractor</td>
+          <td>✅</td>
+        </tr>
+        <tr>
+          <td><code>PendingBidOutcome_ContractAwarded</code></td>
+          <td><span class="badge badge-green">Bidding</span></td>
+          <td>Contractor WON the bid — contract awarded</td>
+          <td>Broker + Contractor</td>
+          <td>✅</td>
+        </tr>
+        <tr>
+          <td><code>PendingBidOutcome_ContractLost</code></td>
+          <td><span class="badge badge-red">Bidding</span></td>
+          <td>Contractor LOST the bid — another company was awarded</td>
+          <td>Broker + Contractor</td>
+          <td>✅</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout danger">
+    <div class="callout-icon">🔒</div>
+    <div class="callout-body">
+      <div class="callout-title">Terminal Statuses — Forms Become Read-Only</div>
+      <p class="callout-text">
+        The following statuses are defined as <strong>terminal</strong> in <code>applicationStatus.provider.ts → terminalApplicationStatuses[]</code>.
+        Once an application reaches any of these statuses, <strong>all forms become non-editable</strong>:
+        <code>PendingSuretyApproval_Closed</code>, <code>PendingBidOutcome_InBidding</code>,
+        <code>PendingBidOutcome_ContractAwarded</code>, <code>PendingBidOutcome_ContractLost</code>,
+        <code>PendingBidOutcome_BidClosed</code>.
+      </p>
+    </div>
+  </div>
+
+  <h3>Status-by-Status Deep Explanation</h3>
+
+  <h4>Contractor_Draft</h4>
+  <p>
+    The contractor themselves started a bond request but hasn't submitted it to their broker yet.
+    Think of it like a contractor filling out a paper form at home before mailing it.
+  </p>
+  <p>
+    <strong>Code location:</strong> <code>applicationProductSelectionService.createApplication()</code> —
+    when <code>isCreatedByContractor: true</code>, status is set to <code>Contractor_Draft</code>.
+    The broker dashboard explicitly throws an error if this status appears:
+    <em>"Contractor Draft status should not be visible to broker"</em>.
+  </p>
+
+  <h4>Contractor_Submitted</h4>
+  <p>
+    The contractor has submitted their bond request to the broker. The broker now sees it as a "New Request."
+  </p>
+  <p>
+    <strong>Code location:</strong> <code>contractorBondRequest.service.ts → submitApplicationToBroker()</code> —
+    validates all required forms, then sets status to <code>Contractor_Submitted</code>.
+    An email is sent to the broker notifying them of the new request.
+  </p>
+
+  <h4>Draft_New</h4>
+  <p>
+    The broker has created the application (or accepted a contractor submission) and is actively working on it.
+    Forms are being filled out. This is the main "work in progress" state.
+  </p>
+  <p>
+    <strong>Code location:</strong> <code>applicationProductSelectionService.createApplication()</code> —
+    when broker creates, status starts as <code>Draft_New</code>.
+  </p>
+
+  <h4>ClientReview_ReadyForReview</h4>
+  <p>
+    All forms are completed by the broker. The application is ready to be sent to the contractor for a final review.
+    The broker hasn't sent it yet — this is a "staging" state.
+  </p>
+  <p>
+    <strong>Automatic transition:</strong> Triggered by the last task being completed in
+    <code>applicationStatus.service.ts → completeTask()</code>. When ALL tasks across ALL steps are completed,
+    the application automatically transitions here.
+  </p>
+
+  <h4>ClientReview_InClientReview</h4>
+  <p>
+    The broker has sent the entire application to the contractor for final review. The contractor is now reviewing
+    every form and either approving or requesting changes.
+  </p>
+  <p>
+    <strong>Code location:</strong> <code>applicationStatus.service.ts → sendToReview()</code> — broker manually triggers this.
+    All tasks get status <code>FinalReview_InFinalReview</code>, all steps get <code>FinalReview_InFinalReview</code>,
+    and the application moves to <code>ClientReview_InClientReview</code>. An email is sent to the contractor.
+  </p>
+
+  <h4>PendingSuretyApproval_ReadyForSubmission</h4>
+  <p>
+    The application is 100% complete and ready to be submitted to the surety company for their decision.
+    This is the "package is sealed and ready to mail" state.
+  </p>
+  <p><strong>Three paths lead here:</strong></p>
+  <ol>
+    <li><code>completeTask()</code> — when all steps are completed AND final review is active/done</li>
+    <li><code>returnReviewToBroker()</code> — when contractor completes final review and all steps are <code>FinalReview_Completed</code></li>
+    <li><code>markReviewComplete()</code> — broker manually skips client review and marks everything complete</li>
+  </ol>
+
+  <h4>PendingSuretyApproval_Reopened</h4>
+  <p>
+    The application was at <code>ReadyForSubmission</code> but the <strong>broker</strong> reopened a task to make corrections.
+    The surety hasn't decided yet, but the broker found something to fix.
+  </p>
+  <p>
+    <strong>Code location:</strong> <code>applicationStatus.service.ts → reopenTask()</code> — when application is at
+    <code>ReadyForSubmission</code> and broker reopens a task.
+  </p>
+
+  <h4>PendingSuretyApproval_Reopened_By_Contractor</h4>
+  <p>
+    The application was at <code>ReadyForSubmission</code> but the <strong>contractor</strong> requested to reopen a task.
+    This is tracked separately from broker-reopened so the broker knows who initiated the change.
+  </p>
+  <p>
+    <strong>Code location:</strong> <code>applicationStatus.service.ts → reopenTaskByContractor()</code>
+  </p>
+
+  <h4>PendingSuretyApproval_Closed</h4>
+  <p>
+    The surety company has made a decision — either <strong>Approved</strong> or <strong>Declined</strong>.
+    The application is now "closed" from a workflow perspective. The actual decision is stored in
+    <code>bondDecisionStatus</code> or <code>facilityDecisionStatus</code> fields.
+  </p>
+  <p>
+    <strong>Code location:</strong> <code>applicationService.approveDecision()</code> and
+    <code>applicationService.declineApplication()</code> — broker enters the surety's decision.
+  </p>
+
+  <h4>PendingBidOutcome_InBidding</h4>
+  <p>
+    A Bid Bond was approved and issued. The contractor has submitted their bid. Now everyone is waiting to find out
+    if the contractor won the contract.
+  </p>
+  <p>
+    <strong>Automatic expiry:</strong> The <code>bidExpiryCheck</code> cron job runs every hour.
+    It checks <code>tenderDate + acceptancePeriodInDays + 7 days</code>. If expired, it automatically moves to
+    <code>PendingBidOutcome_BidClosed</code>.
+  </p>
+
+  <h4>PendingBidOutcome_BidClosed / ContractAwarded / ContractLost</h4>
+  <p>
+    These are the final outcomes of the bidding process. <code>BidClosed</code> is automatic (cron job).
+    <code>ContractAwarded</code> and <code>ContractLost</code> are manually entered by the broker via
+    <code>applicationService.bidOutcome()</code>.
+  </p>
+</div>
+<!-- SECTION 5 -->
+<div class="section" id="s5">
+  <div class="section-number">Section 05</div>
+  <h2 class="section-title">Backend Workflow Internals</h2>
+  <p class="section-subtitle">How the code actually executes each workflow step — services, methods, and data flows</p>
+
+  <h3>Application Creation Flow</h3>
+  <p>
+    When a broker creates a new application, the following sequence executes inside
+    <code>applicationProductSelectionService.createApplication()</code>:
+  </p>
+
+  <pre><span class="lang-label">TypeScript</span><span class="cmt">// applicationProductSelectionService.createApplication()</span>
+
+<span class="num">1.</span> <span class="fn">planService.checkApplicationCredits</span>({ brokerageId, reduceFacilityCredits, reduceBondCredits })
+   <span class="cmt">// Validates the brokerage has enough subscription credits</span>
+
+<span class="num">2.</span> <span class="fn">provideChecklistNumber</span>(applicationType, hasFacility)
+   <span class="cmt">// Returns a number 1-28 that determines which forms are needed</span>
+
+<span class="num">3.</span> <span class="fn">generateApplicationName</span>(contractorId, companyLegalName, applicationType)
+   <span class="cmt">// Creates a human-readable name like "ABC Construction - Bid Bond #3"</span>
+
+<span class="num">4.</span> <span class="kw">await</span> prisma.<span class="fn">$transaction</span>(<span class="kw">async</span> (tx) => {
+     <span class="kw">const</span> newApp = <span class="kw">await</span> tx.suretyApplication.<span class="fn">create</span>({
+       data: {
+         status: <span class="str">'Draft_New'</span>,          <span class="cmt">// or 'Contractor_Draft' if contractor-created</span>
+         checklistNumber: <span class="num">18</span>,          <span class="cmt">// determines form structure</span>
+         applicationType, bondType, facilityType,
+         ...prefilledData               <span class="cmt">// pre-populated from master profile</span>
+       }
+     });
+
+     <span class="kw">await</span> applicationService.<span class="fn">createStepsAndTasks</span>({ checkListNumber, applicationId });
+     <span class="cmt">// Creates all SuretyCheckListStep and SuretyCheckListTask records</span>
+
+     <span class="kw">await</span> planService.<span class="fn">deductApplicationCredits</span>({ brokerageId, ... });
+     <span class="cmt">// Deducts credits from brokerage subscription</span>
+   });
+
+<span class="num">5.</span> <span class="fn">auditTrailService.applicationCreated</span>({ ... });
+   <span class="cmt">// Logs the creation event to the audit trail</span></pre>
+
+  <h3>The Checklist Number System</h3>
+  <p>
+    The <code>checklistNumber</code> (1–28) is the single most important configuration key in the system.
+    It determines the entire form structure of an application. It is computed once at creation time by
+    <code>provideChecklistNumber()</code> based on <code>applicationType</code> and <code>hasFacility</code>.
+  </p>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Checklist #</th>
+          <th>Application Type</th>
+          <th>Client Type</th>
+          <th>Steps Included</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>1–2</code></td>
+          <td>Facility only</td>
+          <td>New / Existing</td>
+          <td>Snapshot, Company Profile, Business Questionnaire, Legal, Ownership</td>
+        </tr>
+        <tr>
+          <td><code>3–6</code></td>
+          <td>Bond only (new client)</td>
+          <td>New</td>
+          <td>Snapshot, Bond Requisition</td>
+        </tr>
+        <tr>
+          <td><code>7–14</code></td>
+          <td>Combined LOC + Bond</td>
+          <td>New</td>
+          <td>All steps including Bond Requisition</td>
+        </tr>
+        <tr>
+          <td><code>16</code></td>
+          <td>Facility Renewal</td>
+          <td>Existing</td>
+          <td>Snapshot, Legal, Ownership, Facility Renewal, Business Questionnaire</td>
+        </tr>
+        <tr>
+          <td><code>17–20</code></td>
+          <td>Bond only (existing client)</td>
+          <td>Existing</td>
+          <td>Snapshot, Bond Requisition only (no full questionnaire)</td>
+        </tr>
+        <tr>
+          <td><code>21</code></td>
+          <td>Bond Rider</td>
+          <td>Existing</td>
+          <td>Snapshot only</td>
+        </tr>
+        <tr>
+          <td><code>25–28</code></td>
+          <td>Combined (existing client)</td>
+          <td>Existing</td>
+          <td>Full steps + Bond Requisition</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout info">
+    <div class="callout-icon">💡</div>
+    <div class="callout-body">
+      <div class="callout-title">Why Checklist Numbers Matter</div>
+      <p class="callout-text">
+        When you see a bug about "wrong forms showing up" or "missing tasks," always trace it to
+        <code>provideChecklistNumber()</code> in <code>applicationChecklistNumber.provider.ts</code>
+        and <code>provideStepsAndTasks()</code> in <code>applicationCheckList.provider.ts</code>.
+        These two functions together define the entire form structure.
+      </p>
+    </div>
+  </div>
+
+  <h3>Task Completion Cascade</h3>
+  <p>
+    When a broker marks a task as complete, a cascade of checks happens inside a single Prisma transaction
+    in <code>applicationStatus.service.ts → completeTask()</code>:
+  </p>
+
+  <pre><span class="lang-label">TypeScript — completeTask() cascade</span><span class="kw">await</span> prisma.<span class="fn">$transaction</span>(<span class="kw">async</span> (tx) => {
+
+  <span class="cmt">// Step 1: Mark the individual task as Completed</span>
+  <span class="kw">await</span> tx.suretyCheckListTask.<span class="fn">update</span>({
+    where: { id: taskId },
+    data: { status: <span class="str">'Completed'</span> }
+  });
+
+  <span class="cmt">// Step 2: Count all tasks in this step</span>
+  <span class="kw">const</span> allTasksOfStep = <span class="kw">await</span> tx.suretyCheckListTask.<span class="fn">findMany</span>({
+    where: { suretyCheckListStepId: task.suretyCheckListStepId, deletedAt: <span class="kw">null</span> }
+  });
+  <span class="kw">const</span> allCompleted = allTasksOfStep.<span class="fn">every</span>(t => <span class="fn">isTaskCompleted</span>(t.status));
+
+  <span class="cmt">// Step 3: If all tasks done → mark the STEP as Completed</span>
+  <span class="kw">if</span> (allCompleted) {
+    <span class="kw">await</span> tx.suretyCheckListStep.<span class="fn">update</span>({
+      where: { id: task.suretyCheckListStepId },
+      data: { status: <span class="str">'Completed'</span> }
+    });
+  }
+
+  <span class="cmt">// Step 4: Count all steps in the application</span>
+  <span class="kw">const</span> allSteps = <span class="kw">await</span> tx.suretyCheckListStep.<span class="fn">findMany</span>({
+    where: { suretyApplicationId: applicationId, key: { notIn: stepsToOmit } }
+  });
+  <span class="kw">const</span> allStepsDone = allSteps.<span class="fn">every</span>(s => s.status === <span class="str">'Completed'</span>);
+
+  <span class="cmt">// Step 5: If all steps done → mark APPLICATION as ReadyForReview</span>
+  <span class="kw">if</span> (allStepsDone) {
+    <span class="kw">await</span> tx.suretyApplication.<span class="fn">update</span>({
+      where: { id: applicationId },
+      data: { status: <span class="str">'ClientReview_ReadyForReview'</span> }
+    });
+  }
+});</pre>
+
+  <h3>Pre-Filled Data System</h3>
+  <p>
+    When a new application is created, the system automatically pre-fills form data from two sources:
+  </p>
+  <ul>
+    <li>
+      <strong>From a source application</strong> (for riders/conversions): <code>providePreFilledData()</code>
+      copies relevant data from the original application
+    </li>
+    <li>
+      <strong>From the contractor's master profile</strong>: <code>providePreFilledDataFromClientMasterProfile()</code>
+      pulls company profile, banking, and other data already on file
+    </li>
+  </ul>
+  <p>
+    This saves the broker from re-entering data that already exists in the system.
+  </p>
+</div>
+<!-- SECTION 6 -->
+<div class="section" id="s6">
+  <div class="section-number">Section 06</div>
+  <h2 class="section-title">Transition Rules</h2>
+  <p class="section-subtitle">Who can do what, when, and what validations are enforced at each transition point</p>
+
+  <h3>Complete Transition Permission Matrix</h3>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Action</th>
+          <th>Who Can Do It</th>
+          <th>Method / File</th>
+          <th>Key Validations</th>
+          <th>Manual or Auto?</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Create application</strong></td>
+          <td>Broker</td>
+          <td><code>createApplication()</code></td>
+          <td>Plan credits, contractor exists, facility required for bonds</td>
+          <td>Manual</td>
+        </tr>
+        <tr>
+          <td><strong>Create bond request</strong></td>
+          <td>Contractor</td>
+          <td><code>contractorBondRequest.create()</code></td>
+          <td>Has facility, plan credits available</td>
+          <td>Manual</td>
+        </tr>
+        <tr>
+          <td><strong>Submit to broker</strong></td>
+          <td>Contractor</td>
+          <td><code>submitApplicationToBroker()</code></td>
+          <td>All required forms valid, status must be <code>Contractor_Draft</code></td>
+          <td>Manual</td>
+        </tr>
+        <tr>
+          <td><strong>Assign task to contractor</strong></td>
+          <td>Broker</td>
+          <td><code>assignTaskToContractor()</code></td>
+          <td>App not closed, task not completed, task not in final review, task not already on contractor</td>
+          <td>Manual</td>
+        </tr>
+        <tr>
+          <td><strong>Assign task to shareholder</strong></td>
+          <td>Broker</td>
+          <td><code>assignTaskToShareholder()</code></td>
+          <td>Task has <code>keyId</code> (shareholder node), task not completed</td>
+          <td>Manual</td>
+        </tr>
+        <tr>
+          <td><strong>Withdraw task</strong></td>
+          <td>Broker</td>
+          <td><code>withdrawTask()</code></td>
+          <td>App not closed, task not completed, task not in final review, task must be assigned</td>
+          <td>Manual</td>
+        </tr>
+        <tr>
+          <td><strong>Return task</strong></td>
+          <td>Contractor / Shareholder</td>
+          <td><code>returnTask()</code></td>
+          <td>Task must be assigned to them, not in final review, form data validated</td>
+          <td>Manual</td>
+        </tr>
+        <tr>
+          <td><strong>Complete task</strong></td>
+          <td>Broker</td>
+          <td><code>completeTask()</code></td>
+          <td>Task not completed, not on contractor, not in final review, form data validated</td>
+          <td>Manual (triggers auto-cascade)</td>
+        </tr>
+        <tr>
+          <td><strong>Reopen task (broker)</strong></td>
+          <td>Broker</td>
+          <td><code>reopenTask()</code></td>
+          <td>Task must be completed, app not finalized</td>
+          <td>Manual</td>
+        </tr>
+        <tr>
+          <td><strong>Reopen task (contractor)</strong></td>
+          <td>Contractor</td>
+          <td><code>reopenTaskByContractor()</code></td>
+          <td>App at <code>ReadyForSubmission</code></td>
+          <td>Manual</td>
+        </tr>
+        <tr>
+          <td><strong>Send to final review</strong></td>
+          <td>Broker</td>
+          <td><code>sendToReview()</code></td>
+          <td>All tasks completed (excluding gatherDocument, snapshot, coverPage)</td>
+          <td>Manual</td>
+        </tr>
+        <tr>
+          <td><strong>Withdraw review</strong></td>
+          <td>Broker</td>
+          <td><code>withdrawReview()</code></td>
+          <td>App must be in <code>ClientReview_InClientReview</code></td>
+          <td>Manual</td>
+        </tr>
+        <tr>
+          <td><strong>Return review to broker</strong></td>
+          <td>Contractor</td>
+          <td><code>returnReviewToBroker()</code></td>
+          <td>Task must be in final review, app not closed</td>
+          <td>Manual</td>
+        </tr>
+        <tr>
+          <td><strong>Skip review / Mark complete</strong></td>
+          <td>Broker</td>
+          <td><code>markReviewComplete()</code></td>
+          <td>All tasks completed, app not closed</td>
+          <td>Manual</td>
+        </tr>
+        <tr>
+          <td><strong>Approve / Decline decision</strong></td>
+          <td>Broker</td>
+          <td><code>approveDecision()</code> / <code>declineApplication()</code></td>
+          <td>App at <code>ReadyForSubmission</code></td>
+          <td>Manual</td>
+        </tr>
+        <tr>
+          <td><strong>Record bid outcome</strong></td>
+          <td>Broker</td>
+          <td><code>bidOutcome()</code></td>
+          <td>App in <code>PendingBidOutcome_InBidding</code></td>
+          <td>Manual</td>
+        </tr>
+        <tr>
+          <td><strong>Auto-close expired bid</strong></td>
+          <td>System (Cron)</td>
+          <td><code>bidExpiryCheck.cron.ts</code></td>
+          <td>Runs hourly, checks <code>tenderDate + acceptancePeriod + 7 days</code></td>
+          <td>Automatic</td>
+        </tr>
+        <tr>
+          <td><strong>Convert bid to final bond</strong></td>
+          <td>Broker</td>
+          <td><code>convertBidBondToFinalBond()</code></td>
+          <td>App in <code>ContractAwarded</code> status</td>
+          <td>Manual</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Form Validation Before Status Transitions</h3>
+  <p>
+    Before a task can be returned or completed, the system validates the form data using
+    <code>applicationFormsValidationService.validateTaskData()</code>. This is called in
+    <code>applicationStatus.controller.ts → returnTask()</code> and <code>completeTask()</code>.
+  </p>
+
+  <div class="callout warning">
+    <div class="callout-icon">⚠️</div>
+    <div class="callout-body">
+      <div class="callout-title">Special Case: Facility Renewal Validation</div>
+      <p class="callout-text">
+        For <code>FacilityRenewal</code> applications, business questionnaire forms are only validated
+        if <code>hasChangesSinceLastApplication === true</code>. If the contractor marks "no changes,"
+        the form is skipped during validation. This logic lives in
+        <code>applicationStatus.controller.ts → #checkShouldValidate()</code>.
+      </p>
+    </div>
+  </div>
+
+  <h3>The "At or Beyond Decision Stage" Guard</h3>
+  <p>
+    Many operations check <code>isApplicationAtOrBeyondDecisionStage()</code> from
+    <code>application.helper.ts</code>. This function returns <code>true</code> for:
+  </p>
+  <ul>
+    <li>All terminal statuses (Closed, InBidding, ContractAwarded, ContractLost, BidClosed)</li>
+    <li>Plus <code>PendingSuretyApproval_ReadyForSubmission</code></li>
+  </ul>
+  <p>
+    This means once an application is ready for submission, brokers can no longer assign tasks to contractors
+    or withdraw tasks — the application is effectively "locked" for external submission.
+  </p>
+</div>
+<!-- SECTION 7 -->
+<div class="section" id="s7">
+  <div class="section-number">Section 07</div>
+  <h2 class="section-title">Reopening Workflow Deep Dive</h2>
+  <p class="section-subtitle">The most complex part of the system — three distinct reopening flows with different actors, statuses, and business purposes</p>
+
+  <div class="callout info">
+    <div class="callout-icon">🔄</div>
+    <div class="callout-body">
+      <div class="callout-title">Why Reopening Is Complex</div>
+      <p class="callout-text">
+        The system needs to track <em>who</em> reopened a task (broker vs contractor), <em>why</em> (correction vs review change),
+        and <em>what state to restore</em> when things are re-completed. There are three completely separate reopening flows,
+        each with different status transitions and business implications.
+      </p>
+    </div>
+  </div>
+
+  <h3>Flow 1: Broker Reopens a Task (Pre-Submission)</h3>
+  <p>
+    <strong>Scenario:</strong> Application is in <code>Draft_New</code> or <code>PendingSuretyApproval_ReadyForSubmission</code>.
+    The broker finds an error in a completed form and needs to fix it.
+  </p>
+  <p><strong>Code:</strong> <code>applicationStatus.service.ts → reopenTask()</code></p>
+
+  <pre><span class="lang-label">Status Transitions — Broker Reopen</span><span class="cmt">// Task transitions:</span>
+Completed → InProgress
+
+<span class="cmt">// Step transitions:</span>
+Completed → InProgress
+
+<span class="cmt">// Application transitions (smart logic):</span>
+<span class="kw">if</span> (app.status === <span class="str">'PendingSuretyApproval_ReadyForSubmission'</span>)
+  → <span class="str">'PendingSuretyApproval_Reopened'</span>
+
+<span class="kw">else if</span> (app.status === <span class="str">'PendingSuretyApproval_Reopened_By_Contractor'</span>)
+  → stays <span class="str">'PendingSuretyApproval_Reopened_By_Contractor'</span>  <span class="cmt">// preserve contractor reopen</span>
+
+<span class="kw">else if</span> (app.status === <span class="str">'PendingSuretyApproval_Reopened'</span>)
+  → stays <span class="str">'PendingSuretyApproval_Reopened'</span>
+
+<span class="kw">else</span>
+  → <span class="str">'Draft_New'</span>  <span class="cmt">// still in draft mode</span></pre>
+
+  <p><strong>Guards:</strong></p>
+  <ul>
+    <li>Cannot reopen if app is finalized (any terminal status)</li>
+    <li>Task must be in a completed status</li>
+    <li>Task must not be currently on contractor</li>
+  </ul>
+
+  <h3>Flow 2: Contractor Reopens a Task (Post-Submission)</h3>
+  <p>
+    <strong>Scenario:</strong> Application is at <code>PendingSuretyApproval_ReadyForSubmission</code>.
+    The contractor notices their banking information was wrong and wants to correct it before the broker submits.
+  </p>
+  <p><strong>Code:</strong> <code>applicationStatus.service.ts → reopenTaskByContractor()</code></p>
+
+  <pre><span class="lang-label">Status Transitions — Contractor Reopen</span><span class="cmt">// Task transitions:</span>
+Completed → Reopened  <span class="cmt">// NOT InProgress — distinct status</span>
+
+<span class="cmt">// When contractor starts editing:</span>
+Reopened → Rework  <span class="cmt">// via setTaskInProgress()</span>
+
+<span class="cmt">// When contractor submits:</span>
+Rework → Returned  <span class="cmt">// via returnTask()</span>
+
+<span class="cmt">// Application transitions:</span>
+PendingSuretyApproval_ReadyForSubmission
+  → PendingSuretyApproval_Reopened_By_Contractor</pre>
+
+  <p>
+    <strong>Key distinction:</strong> <code>Reopened</code> means the contractor just opened the form.
+    <code>Rework</code> means they are actively editing. This distinction matters for email notifications
+    and the broker dashboard label ("Reopened by You" vs "Task Count").
+  </p>
+
+  <h3>Flow 3: Final Review Reopening</h3>
+  <p>
+    <strong>Scenario:</strong> Application is in <code>ClientReview_InClientReview</code>.
+    The contractor is reviewing a form and wants to make a small correction before signing off.
+  </p>
+  <p><strong>Code:</strong> <code>applicationStatus.service.ts → finalReviewReopenTask()</code></p>
+
+  <pre><span class="lang-label">Status Transitions — Final Review Reopen</span><span class="cmt">// Task transitions:</span>
+FinalReview_InFinalReview → FinalReview_Reopened
+
+<span class="cmt">// When contractor makes changes and returns:</span>
+FinalReview_Reopened → FinalReview_Updated
+<span class="cmt">// (FinalReview_Updated signals to broker that changes were made)</span>
+
+<span class="cmt">// When contractor returns WITHOUT changes:</span>
+FinalReview_InFinalReview → FinalReview_Completed
+<span class="cmt">// (No changes = directly completed)</span>
+
+<span class="cmt">// Application status stays:</span>
+ClientReview_InClientReview  <span class="cmt">// until ALL tasks are reviewed</span>
+
+<span class="cmt">// When ALL tasks reviewed → application moves to:</span>
+PendingSuretyApproval_ReadyForSubmission</pre>
+
+  <h3>The statusBeforeFinalReview Snapshot Pattern</h3>
+  <p>
+    Before entering final review (<code>sendToReview()</code>), the system saves the current status of every
+    application, step, and task into <code>statusBeforeFinalReview</code> fields. This acts as a rollback snapshot.
+  </p>
+
+  <pre><span class="lang-label">TypeScript — Snapshot on sendToReview()</span><span class="cmt">// Before entering final review, snapshot current statuses:</span>
+<span class="kw">await</span> tx.suretyCheckListTask.<span class="fn">update</span>({
+  data: {
+    statusBeforeFinalReview: task.status,  <span class="cmt">// save current status</span>
+    status: <span class="str">'FinalReview_InFinalReview'</span>    <span class="cmt">// enter final review</span>
+  }
+});
+
+<span class="cmt">// If broker withdraws review (withdrawReview()):</span>
+<span class="kw">await</span> tx.suretyCheckListTask.<span class="fn">update</span>({
+  data: {
+    status: task.statusBeforeFinalReview ?? <span class="str">'Completed'</span>  <span class="cmt">// restore from snapshot</span>
+  }
+});</pre>
+
+  <div class="callout warning">
+    <div class="callout-icon">⚠️</div>
+    <div class="callout-body">
+      <div class="callout-title">Snapshot Limitation</div>
+      <p class="callout-text">
+        <code>statusBeforeFinalReview</code> only stores the <em>last</em> pre-review state.
+        It is overwritten each time <code>sendToReview()</code> is called. If you need full history,
+        use the audit trail (<code>AuditTrail</code> table), not this field.
+      </p>
+    </div>
+  </div>
+
+  <h3>Approval Reset Logic</h3>
+  <p>
+    When a task is reopened after the application was at <code>ReadyForSubmission</code>, the application
+    status is reset to a "Reopened" state. This signals to the broker that the package is no longer
+    complete and needs to be re-reviewed before re-submitting to the surety company.
+  </p>
+  <p>
+    Additionally, when the broker enters a decision (approve/decline), the system calls
+    <code>applicationStatusService.markAllUpdatedReviewTasksComplete()</code> to transition any
+    <code>FinalReview_Updated</code> tasks to <code>FinalReview_Completed</code>, cleaning up the
+    "changes made" indicators.
+  </p>
+</div>
+<!-- SECTION 8 -->
+<div class="section" id="s8">
+  <div class="section-number">Section 08</div>
+  <h2 class="section-title">Task System Architecture</h2>
+  <p class="section-subtitle">How the three-level hierarchy of Application → Step → Task works, and the complete task status lifecycle</p>
+
+  <h3>The Three-Level Hierarchy</h3>
+  <div class="flow-container">
+    <div class="flow-title">Entity Hierarchy</div>
+    <div style="font-family: var(--font-mono); font-size: 0.85rem; line-height: 2;">
+      <div style="color: #1a3a5c; font-weight: 700;">SuretyApplication</div>
+      <div style="padding-left: 1.5rem; color: #4b5563;">├── status: SuretyApplicationStatus</div>
+      <div style="padding-left: 1.5rem; color: #4b5563;">├── checklistNumber: 1–28</div>
+      <div style="padding-left: 1.5rem; color: #4b5563;">└── SuretyCheckListStep[] (e.g., "Business Questionnaire")</div>
+      <div style="padding-left: 3rem; color: #6b7280;">├── key: SuretyCheckListStepKey</div>
+      <div style="padding-left: 3rem; color: #6b7280;">├── status: SuretyCheckListStepStatus</div>
+      <div style="padding-left: 3rem; color: #6b7280;">└── SuretyCheckListTask[] (e.g., "Banking Form")</div>
+      <div style="padding-left: 4.5rem; color: #9ca3af;">├── key: SuretyCheckListTaskKey</div>
+      <div style="padding-left: 4.5rem; color: #9ca3af;">├── keyId: String? (for shareholder tasks)</div>
+      <div style="padding-left: 4.5rem; color: #9ca3af;">├── status: SuretyCheckListTaskStatus</div>
+      <div style="padding-left: 4.5rem; color: #9ca3af;">├── assignedBrokerId</div>
+      <div style="padding-left: 4.5rem; color: #9ca3af;">├── assignedContractorId</div>
+      <div style="padding-left: 4.5rem; color: #9ca3af;">└── assignedShareholderId</div>
+    </div>
+  </div>
+
+  <h3>Complete Task Status Lifecycle</h3>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Task Status</th>
+          <th>Who Holds It</th>
+          <th>Business Meaning</th>
+          <th>Next Possible States</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>New</code></td>
+          <td>Broker</td>
+          <td>Task created, not yet assigned or started</td>
+          <td><code>InProgress</code>, <code>Assigned</code></td>
+        </tr>
+        <tr>
+          <td><code>InProgress</code></td>
+          <td>Broker (or unassigned)</td>
+          <td>Broker is working on this form</td>
+          <td><code>Assigned</code>, <code>Completed</code></td>
+        </tr>
+        <tr>
+          <td><code>Assigned</code></td>
+          <td>Contractor / Shareholder</td>
+          <td>Broker assigned this form to the contractor/shareholder to fill out</td>
+          <td><code>InProgress</code> (contractor opens), <code>Returned</code></td>
+        </tr>
+        <tr>
+          <td><code>Returned</code></td>
+          <td>Broker</td>
+          <td>Contractor/shareholder completed and returned the form to broker</td>
+          <td><code>Completed</code>, <code>Assigned</code> (re-assign)</td>
+        </tr>
+        <tr>
+          <td><code>Completed</code></td>
+          <td>Broker</td>
+          <td>Broker marked the form as complete</td>
+          <td><code>InProgress</code> (broker reopen), <code>Reopened</code> (contractor reopen), <code>FinalReview_InFinalReview</code></td>
+        </tr>
+        <tr>
+          <td><code>Reopened</code></td>
+          <td>Contractor</td>
+          <td>Contractor opened a completed form to make corrections</td>
+          <td><code>Rework</code> (starts editing)</td>
+        </tr>
+        <tr>
+          <td><code>Rework</code></td>
+          <td>Contractor</td>
+          <td>Contractor is actively editing a previously completed form</td>
+          <td><code>Returned</code> (submits changes)</td>
+        </tr>
+        <tr>
+          <td><code>FinalReview_InFinalReview</code></td>
+          <td>Contractor</td>
+          <td>Form sent to contractor for final sign-off review</td>
+          <td><code>FinalReview_Completed</code>, <code>FinalReview_Reopened</code></td>
+        </tr>
+        <tr>
+          <td><code>FinalReview_Reopened</code></td>
+          <td>Contractor</td>
+          <td>Contractor opened a form during final review to make changes</td>
+          <td><code>FinalReview_Updated</code> (submits with changes)</td>
+        </tr>
+        <tr>
+          <td><code>FinalReview_Updated</code></td>
+          <td>Broker</td>
+          <td>Contractor made changes during final review — broker notified</td>
+          <td><code>FinalReview_Completed</code> (when decision entered)</td>
+        </tr>
+        <tr>
+          <td><code>FinalReview_Returned</code></td>
+          <td>Broker</td>
+          <td>Legacy: contractor returned with comments (old flow)</td>
+          <td><code>FinalReview_Resolved</code></td>
+        </tr>
+        <tr>
+          <td><code>FinalReview_Resolved</code></td>
+          <td>Broker</td>
+          <td>Broker acknowledged contractor's comments</td>
+          <td><code>FinalReview_Completed</code></td>
+        </tr>
+        <tr>
+          <td><code>FinalReview_Completed</code></td>
+          <td>Broker</td>
+          <td>Final review complete for this form</td>
+          <td>Terminal (until decision entered)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>What "isTaskCompleted" Actually Means</h3>
+  <p>
+    The function <code>isTaskCompleted()</code> in <code>application.helper.ts</code> returns <code>true</code>
+    for THREE statuses, not just one:
+  </p>
+  <pre><span class="lang-label">TypeScript — application.helper.ts</span><span class="kw">export const</span> <span class="fn">isTaskCompleted</span> = (taskStatus: <span class="typ">SuretyCheckListTaskStatus</span>) => {
+  <span class="kw">return</span> [
+    SuretyCheckListTaskStatus.<span class="prop">Completed</span>,
+    SuretyCheckListTaskStatus.<span class="prop">FinalReview_Updated</span>,   <span class="cmt">// changes made during review</span>
+    SuretyCheckListTaskStatus.<span class="prop">FinalReview_Completed</span>  <span class="cmt">// review done</span>
+  ].<span class="fn">includes</span>(taskStatus);
+};</pre>
+
+  <p>
+    This means <code>FinalReview_Updated</code> is treated as "done" for progress counting purposes,
+    even though it signals that the contractor made changes. The broker can still see the indicator.
+  </p>
+
+  <h3>Special Case: Shareholder Personal Financial Tasks</h3>
+  <p>
+    The <code>ownershipAndPersonalFinancial_personalFinancial</code> task is unique in the system:
+  </p>
+  <ul>
+    <li>It can have <strong>multiple instances</strong> — one per company shareholder</li>
+    <li>Each instance has a <code>keyId</code> pointing to the shareholder's node in the ownership chart</li>
+    <li>Shareholders do not have system accounts — they receive email links</li>
+    <li>The task is assigned via <code>assignTaskToShareholder()</code> which looks up the shareholder in the ownership chart</li>
+    <li>When counting completed tasks, the system uses a special <code>OR</code> condition:
+      <code>key NOT IN [omitted keys] OR (key = personalFinancial AND keyId IS NOT NULL)</code></li>
+  </ul>
+
+  <h3>Task Keys That Are Excluded from Completion Counting</h3>
+  <p>
+    Not all tasks count toward the "all tasks completed" check. The following are excluded via
+    <code>provideTaskKeysToOmit</code> in <code>applicationCheckList.provider.ts</code>:
+  </p>
+  <ul>
+    <li><code>coverPage</code> — broker-only administrative form</li>
+    <li><code>gatherDocument</code> — document collection, tracked separately</li>
+    <li><code>clientFinalReview</code> — the final review task itself</li>
+    <li><code>snapShot_dateOfRequest</code> and <code>snapShot_requiredDate</code> — auto-completed when client profile is done</li>
+  </ul>
+
+  <h3>Step Keys Excluded from Application Status Calculation</h3>
+  <p>
+    Similarly, <code>provideStepKeysToOmitForStatus</code> excludes these steps when checking if all steps are complete:
+  </p>
+  <ul>
+    <li><code>coverPage</code></li>
+    <li><code>gatherDocument</code></li>
+    <li><code>snapShot</code></li>
+  </ul>
+</div>
+<!-- SECTION 9 -->
+<div class="section" id="s9">
+  <div class="section-number">Section 09</div>
+  <h2 class="section-title">Database + Prisma Architecture</h2>
+  <p class="section-subtitle">How data is structured, how Prisma transactions ensure consistency, and the auto-sync extension pattern</p>
+
+  <h3>Core Data Model Relationships</h3>
+  <div class="flow-container">
+    <div class="flow-title">Entity Relationship Overview</div>
+    <pre style="background: transparent; border: none; padding: 0; color: var(--gray-700); font-size: 0.82rem;">
+Brokerage ──────────────────────────────────────────────────────────────────┐
+  │                                                                          │
+  ├── Broker (many)                                                          │
+  │     └── creates → SuretyApplication                                     │
+  │                                                                          │
+  └── Contractor (many) ──────────────────────────────────────────────────┐ │
+        │                                                                  │ │
+        ├── SuretyFacility (many)                                          │ │
+        │     └── referenced by → SuretyApplication.referenceFacilityId   │ │
+        │                                                                  │ │
+        ├── SuretyBond (many)                                              │ │
+        │                                                                  │ │
+        └── SuretyApplication (many) ──────────────────────────────────┐  │ │
+              │                                                         │  │ │
+              ├── status: SuretyApplicationStatus                       │  │ │
+              ├── statusForBroker: JSON (computed)                      │  │ │
+              ├── statusBeforeFinalReview                               │  │ │
+              ├── bondType / facilityType                               │  │ │
+              ├── bondDecisionStatus / facilityDecisionStatus           │  │ │
+              ├── checklistNumber: Int                                  │  │ │
+              ├── bondRequisition_* (JSON form data fields)             │  │ │
+              │                                                         │  │ │
+              ├── SuretyCheckListStep[] ──────────────────────────┐    │  │ │
+              │     ├── key: SuretyCheckListStepKey                │    │  │ │
+              │     ├── status: SuretyCheckListStepStatus          │    │  │ │
+              │     ├── statusBeforeFinalReview                    │    │  │ │
+              │     └── SuretyCheckListTask[] ──────────────┐      │    │  │ │
+              │           ├── key: SuretyCheckListTaskKey   │      │    │  │ │
+              │           ├── keyId: String? (shareholder)  │      │    │  │ │
+              │           ├── status: SuretyCheckListTaskStatus    │    │  │ │
+              │           ├── statusBeforeFinalReview        │      │    │  │ │
+              │           ├── assignedBrokerId → Broker      │      │    │  │ │
+              │           ├── assignedContractorId → Contractor     │    │  │ │
+              │           ├── assignedShareholderId: String  │      │    │  │ │
+              │           └── docRequestListItemId → DocRequestListItem  │ │ │
+              │                                              │      │    │  │ │
+              └──────────────────────────────────────────────┘      │    │  │ │
+                                                                     └────┘  │ │
+                                                                             └─┘
+    </pre>
+  </div>
+
+  <h3>The Prisma Extension: Auto-Computed statusForBroker</h3>
+  <p>
+    This is one of the most sophisticated architectural patterns in the codebase.
+    The file <code>src/data/suretyApplication.extension.ts</code> defines a Prisma extension that
+    intercepts every <code>update</code> call on three models.
+  </p>
+
+  <pre><span class="lang-label">TypeScript — suretyApplication.extension.ts</span><span class="kw">const</span> suretyApplicationExtension = Prisma.<span class="fn">defineExtension</span>((prisma) =>
+  prisma.<span class="fn">$extends</span>({
+    query: {
+      suretyApplication: {
+        <span class="kw">async</span> <span class="fn">update</span>({ args, query }) {
+          <span class="cmt">// Only intercept if the update includes a status change</span>
+          <span class="kw">if</span> (!<span class="fn">hasStatusUpdate</span>(args.data)) <span class="kw">return</span> <span class="kw">await</span> <span class="fn">query</span>(args);
+
+          <span class="cmt">// Execute the original update, but also fetch the full application snapshot</span>
+          <span class="kw">const</span> application = <span class="kw">await</span> <span class="fn">query</span>(<span class="fn">withApplicationSnapshotForApplicationUpdate</span>(args));
+
+          <span class="cmt">// Skip for Contractor_Draft (not visible to broker)</span>
+          <span class="kw">if</span> (application.status === <span class="str">'Contractor_Draft'</span>) <span class="kw">return</span> application;
+
+          <span class="cmt">// Recompute the broker dashboard status</span>
+          <span class="kw">const</span> statusDetails = <span class="fn">getStatusDetailsForBroker</span>(application);
+
+          <span class="cmt">// Save the computed status back to the database</span>
+          <span class="kw">await</span> <span class="fn">query</span>({ where: args.where, data: { statusForBroker: statusDetails } });
+
+          <span class="kw">return</span> application;
+        }
+      },
+      <span class="cmt">// Same pattern for suretyCheckListStep and suretyCheckListTask updates</span>
+    }
+  })
+);</pre>
+
+  <p>
+    This extension runs for <strong>all three models</strong>: <code>suretyApplication</code>,
+    <code>suretyCheckListStep</code>, and <code>suretyCheckListTask</code>. When a task status changes,
+    the extension walks up the chain to recompute the application's broker dashboard status.
+  </p>
+
+  <div class="callout danger">
+    <div class="callout-icon">🚨</div>
+    <div class="callout-body">
+      <div class="callout-title">Extension Limitation: updateMany Is Not Intercepted</div>
+      <p class="callout-text">
+        The Prisma extension only intercepts <code>update</code> (single record), NOT <code>updateMany</code>.
+        If any code uses <code>updateMany</code> to change statuses, the <code>statusForBroker</code> field
+        will become stale and show incorrect data on the broker dashboard. Always use <code>update</code>
+        for status changes.
+      </p>
+    </div>
+  </div>
+
+  <h3>Prisma Transactions in Workflow Updates</h3>
+  <p>
+    The system uses Prisma transactions extensively to ensure that multi-step status updates are atomic.
+    If any step fails, the entire transaction rolls back.
+  </p>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Method</th>
+          <th>What's in the Transaction</th>
+          <th>Why It Needs a Transaction</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>completeTask()</code></td>
+          <td>Update task → check step → update step → check application → update application</td>
+          <td>All three levels must update atomically or none should</td>
+        </tr>
+        <tr>
+          <td><code>sendToReview()</code></td>
+          <td>Update all tasks → update all steps → update application</td>
+          <td>All forms must enter final review simultaneously</td>
+        </tr>
+        <tr>
+          <td><code>withdrawReview()</code></td>
+          <td>Restore all tasks from snapshot → restore all steps → restore application</td>
+          <td>Full rollback must be atomic</td>
+        </tr>
+        <tr>
+          <td><code>reopenTask()</code></td>
+          <td>Update task → update step → update application</td>
+          <td>Application status depends on task/step state</td>
+        </tr>
+        <tr>
+          <td><code>returnReviewToBroker()</code></td>
+          <td>Update task → check all steps → optionally update application to ReadyForSubmission</td>
+          <td>Application completion check must be consistent</td>
+        </tr>
+        <tr>
+          <td><code>createApplication()</code></td>
+          <td>Create application → create all steps → create all tasks → deduct credits</td>
+          <td>Application must not exist without its checklist, credits must not be deducted if creation fails</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>JSON Form Data Fields</h3>
+  <p>
+    The <code>SuretyApplication</code> model stores form data directly as JSON columns rather than
+    separate tables. This is a deliberate design choice for flexibility:
+  </p>
+  <ul>
+    <li><code>bondRequisition_projectDetails</code> — project name, location, contract value</li>
+    <li><code>bondRequisition_bidBondDetails</code> — tender date, acceptance period, bond amount</li>
+    <li><code>bondRequisition_finalBondDetails</code> — final bond specifics</li>
+    <li><code>bondRequisition_projectParties</code> — obligee, contractor principal details</li>
+    <li><code>snapShot_dateOfRequest</code>, <code>snapShot_requiredDate</code> — key dates</li>
+    <li><code>metaData</code> — flexible metadata (e.g., <code>isContractPriceOverThreshold</code>)</li>
+  </ul>
+</div>
+<!-- SECTION 10 -->
+<div class="section" id="s10">
+  <div class="section-number">Section 10</div>
+  <h2 class="section-title">Full Lifecycle Diagrams</h2>
+  <p class="section-subtitle">Visual representations of every major workflow path in the system</p>
+
+  <h3>Diagram 1: Complete Application Status Flow</h3>
+  <div class="flow-container">
+    <div class="flow-title">Application Status State Machine</div>
+    <pre style="background: transparent; border: none; padding: 0; font-size: 0.8rem; line-height: 1.9; color: var(--gray-700);">
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                         APPLICATION STATUS FLOW                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+  PATH A: Broker Creates Application
+  ───────────────────────────────────
+  [Broker creates app]
+         │
+         ▼
+  ┌─────────────┐
+  │  Draft_New  │  ← Broker fills forms, assigns tasks to contractor
+  └──────┬──────┘
+         │ All tasks completed (automatic cascade)
+         ▼
+  ┌──────────────────────────┐
+  │ ClientReview_ReadyForRev │  ← Broker can send to client or skip
+  └──────────┬───────────────┘
+             │
+     ┌───────┴────────┐
+     │                │
+     │ [Send to       │ [Skip review /
+     │  client]       │  markReviewComplete]
+     ▼                │
+  ┌──────────────────────────┐    │
+  │ ClientReview_InClientRev │    │
+  └──────────┬───────────────┘    │
+             │ All forms reviewed  │
+             │ by contractor       │
+             ▼                    ▼
+  ┌──────────────────────────────────────────┐
+  │  PendingSuretyApproval_ReadyForSubmission │  ← Broker submits to surety
+  └──────────────────┬───────────────────────┘
+                     │
+         ┌───────────┼───────────┐
+         │           │           │
+    [Broker      [Contractor  [Surety
+     reopens]     reopens]    decides]
+         │           │           │
+         ▼           ▼           ▼
+  ┌──────────┐ ┌──────────────┐ ┌──────────────────────────┐
+  │ Reopened │ │ Reopened_By_ │ │ PendingSuretyApproval_    │
+  │ (Broker) │ │ Contractor   │ │ Closed                    │
+  └────┬─────┘ └──────┬───────┘ └──────────┬───────────────┘
+       │              │                     │
+       └──────┬────────┘              ┌─────┴──────┐
+              │                       │            │
+              │ [Re-complete]    [Approved]    [Declined]
+              │                       │            │
+              ▼                       ▼            ▼
+  ReadyForSubmission          ┌──────────────┐  [DONE]
+                              │ (Bond type?) │
+                              └──────┬───────┘
+                                     │
+                          ┌──────────┴──────────┐
+                          │                     │
+                    [Bid Bond]           [Other Bond /
+                          │               Facility]
+                          ▼                     │
+                  ┌───────────────┐             ▼
+                  │ PendingBidOut │          [DONE]
+                  │ come_InBidding│
+                  └───────┬───────┘
+                          │
+              ┌───────────┼───────────┐
+              │           │           │
+         [Awarded]    [Lost]    [Auto-expired
+              │           │      by cron]
+              ▼           ▼           ▼
+       ┌──────────┐ ┌──────────┐ ┌──────────┐
+       │ Contract │ │ Contract │ │ BidClosed│
+       │ Awarded  │ │ Lost     │ │ (auto)   │
+       └──────────┘ └──────────┘ └──────────┘
+            │
+            ▼
+    [Convert to Final Bond]
+            │
+            ▼
+    New FinalBond Application
+    (sourceApplicationId set)
+    </pre>
+  </div>
+
+  <h3>Diagram 2: Task Status Lifecycle</h3>
+  <div class="flow-container">
+    <div class="flow-title">Task Status State Machine</div>
+    <pre style="background: transparent; border: none; padding: 0; font-size: 0.8rem; line-height: 1.9; color: var(--gray-700);">
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                           TASK STATUS FLOW                                  │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+  NORMAL FLOW (Broker-side task):
+  ─────────────────────────────────
+  New ──[broker starts]──► InProgress ──[broker completes]──► Completed
+                                │                                  │
+                         [broker assigns                    [broker reopens]
+                          to contractor]                           │
+                                │                                  ▼
+                                ▼                             InProgress
+                           Assigned
+                                │
+                    [contractor opens form]
+                                │
+                                ▼
+                           InProgress (on contractor)
+                                │
+                    [contractor submits]
+                                │
+                                ▼
+                           Returned ──[broker completes]──► Completed
+
+  CONTRACTOR REOPEN FLOW:
+  ─────────────────────────
+  Completed ──[contractor requests reopen]──► Reopened
+                                                  │
+                                    [contractor starts editing]
+                                                  │
+                                                  ▼
+                                               Rework
+                                                  │
+                                    [contractor submits]
+                                                  │
+                                                  ▼
+                                             Returned ──► Completed
+
+  FINAL REVIEW FLOW:
+  ───────────────────
+  Completed ──[sendToReview]──► FinalReview_InFinalReview
+                                          │
+                          ┌───────────────┴───────────────┐
+                          │                               │
+                  [no changes]                    [contractor edits]
+                          │                               │
+                          ▼                               ▼
+                 FinalReview_Completed          FinalReview_Reopened
+                                                          │
+                                              [contractor submits]
+                                                          │
+                                                          ▼
+                                                 FinalReview_Updated
+                                                          │
+                                              [decision entered]
+                                                          │
+                                                          ▼
+                                                 FinalReview_Completed
+    </pre>
+  </div>
+
+  <h3>Diagram 3: Contractor Bond Request Flow</h3>
+  <div class="flow-container">
+    <div class="flow-title">Contractor-Initiated Bond Request</div>
+    <pre style="background: transparent; border: none; padding: 0; font-size: 0.8rem; line-height: 1.9; color: var(--gray-700);">
+  [Contractor logs in]
+         │
+         ▼
+  canRequestBond() check
+  ├── Has facility? ──NO──► Error: "Contact broker to set up LOC"
+  └── Has credits?  ──NO──► Error: "Broker doesn't have enough credits"
+         │ YES
+         ▼
+  contractorBondRequest.create()
+         │
+         ▼
+  ┌──────────────────┐
+  │ Contractor_Draft │  ← Contractor fills project details, bond details
+  └────────┬─────────┘
+           │
+  [Contractor clicks Submit]
+           │
+  submitApplicationToBroker()
+  ├── Validate all required forms
+  ├── Populate contractorPrincipal from contractor profile
+  ├── Handle bondFormType = "Other" (create document request)
+  └── Send email to broker
+           │
+           ▼
+  ┌──────────────────────┐
+  │ Contractor_Submitted │  ← Broker sees "New Request" in dashboard
+  └────────┬─────────────┘
+           │
+  [Broker reviews and processes]
+           │
+           ▼
+  ┌───────────┐
+  │ Draft_New │  ← Normal broker workflow continues
+  └───────────┘
+    </pre>
+  </div>
+
+  <h3>Diagram 4: Final Review Complete Flow</h3>
+  <div class="flow-container">
+    <div class="flow-title">Client Final Review — Complete Sequence</div>
+    <pre style="background: transparent; border: none; padding: 0; font-size: 0.8rem; line-height: 1.9; color: var(--gray-700);">
+  [Broker: sendToReview()]
+         │
+         ├── Validate all tasks completed
+         ├── Save statusBeforeFinalReview snapshot for all tasks/steps/app
+         ├── Set all tasks → FinalReview_InFinalReview
+         ├── Set all steps → FinalReview_InFinalReview
+         ├── Set application → ClientReview_InClientReview
+         └── Send email to contractor
+         │
+         ▼
+  [Contractor reviews each form]
+         │
+  For each form:
+  ├── [No changes] → returnReviewToBroker() → FinalReview_Completed
+  └── [Has changes] → finalReviewReopenTask() → FinalReview_Reopened
+                           │
+                    [Contractor edits]
+                           │
+                    returnReviewToBroker() → FinalReview_Updated
+         │
+  [After ALL forms reviewed]
+         │
+  returnReviewToBroker() checks:
+  ├── Are all steps FinalReview_Completed?
+  │   YES → Mark Final Review step/task as completed
+  │       → Set application → PendingSuretyApproval_ReadyForSubmission
+  │       → Send "Review Complete" notification to broker
+  └── NO  → Wait for remaining forms
+    </pre>
+  </div>
+</div>
+<!-- SECTION 11 -->
+<div class="section" id="s11">
+  <div class="section-number">Section 11</div>
+  <h2 class="section-title">Important Business Insights</h2>
+  <p class="section-subtitle">Critical business rules and domain knowledge that every developer must understand</p>
+
+  <div class="insight-block">
+    <h4>🏦 Insight 1: Facility First, Then Bonds</h4>
+    <p>
+      A contractor must have an approved Facility (LOC) before they can apply for individual Bonds.
+      This is enforced in <code>applicationProductSelectionService.createApplication()</code>:
+      <em>"Cannot create a bond application without an active facility."</em>
+      The system checks <code>contractor.suretyFacilities.length > 0</code>.
+    </p>
+  </div>
+
+  <div class="insight-block">
+    <h4>🔄 Insight 2: Combined Applications Exist</h4>
+    <p>
+      A broker can create a combined <code>FacilityBidBond</code> application — applying for the LOC
+      and a Bid Bond simultaneously. This maps to higher checklist numbers (7–14) and includes both
+      the full facility questionnaire AND the bond requisition forms in a single application.
+    </p>
+  </div>
+
+  <div class="insight-block">
+    <h4>⚡ Insight 3: Bid Bond → Final Bond Conversion</h4>
+    <p>
+      When a contractor wins a bid (<code>ContractAwarded</code>), the broker can convert the Bid Bond
+      application into a Final Bond application via <code>convertBidBondToFinalBond()</code>.
+      The new application is pre-filled with data from the original via <code>providePreFilledData()</code>,
+      and the <code>sourceApplicationId</code> field links them together.
+    </p>
+  </div>
+
+  <div class="insight-block">
+    <h4>💳 Insight 4: Subscription Credits Gate Application Creation</h4>
+    <p>
+      The brokerage pays for a subscription plan that includes a certain number of facility and bond credits.
+      Every application creation deducts credits. This is enforced in <code>planService.checkApplicationCredits()</code>
+      before creation and <code>planService.deductApplicationCredits()</code> after. If credits run out,
+      application creation fails.
+    </p>
+  </div>
+
+  <div class="insight-block">
+    <h4>👥 Insight 5: Shareholder Personal Financials Are Special</h4>
+    <p>
+      Each company owner (shareholder) fills out their own personal financial statement. These are tracked
+      as separate task instances with <code>keyId</code> pointing to the ownership chart node.
+      Shareholders receive email links — they don't have system accounts. The broker assigns these tasks
+      via <code>assignTaskToShareholder()</code>.
+    </p>
+  </div>
+
+  <div class="insight-block">
+    <h4>🔍 Insight 6: D&amp;B (Dun &amp; Bradstreet) Integration</h4>
+    <p>
+      Legal status data is auto-populated from Dun &amp; Bradstreet via <code>contractorDuns.service.ts</code>.
+      The system notes in the Legal Status step description: "We retrieved the contractor's legal information
+      from Dun &amp; Bradstreet if available." This reduces manual data entry for the broker.
+    </p>
+  </div>
+
+  <div class="insight-block">
+    <h4>🔄 Insight 7: Master Profile Auto-Sync</h4>
+    <p>
+      Contractor profile data can be synced into application forms. The <code>applicationAutoSync.service.ts</code>
+      handles automatic sync when the master profile changes. Brokers can also trigger manual sync via
+      <code>applicationService.syncMasterProfileData()</code>. This keeps application data current
+      without re-entering information.
+    </p>
+  </div>
+
+  <div class="insight-block">
+    <h4>📊 Insight 8: Applications Are Filtered from Dashboard After Inactivity</h4>
+    <p>
+      Applications are soft-hidden from the broker dashboard after 2 weeks of inactivity for
+      <code>PendingSuretyApproval_Closed</code> and closed bid outcome statuses. This is not a deletion —
+      the data still exists. The filter is in <code>applicationService.getApplications()</code>:
+      <em>"Filter out applications based on status, decisions, and activity."</em>
+    </p>
+  </div>
+
+  <div class="insight-block">
+    <h4>⏰ Insight 9: Bid Bond Auto-Expiry Has a 7-Day Grace Period</h4>
+    <p>
+      The bid expiry cron job calculates: <code>tenderDate + acceptancePeriodInDays + 7 days</code>.
+      The extra 7 days is a hardcoded grace period beyond the formal acceptance period.
+      This gives the broker time to record the outcome before the system auto-closes it.
+    </p>
+  </div>
+
+  <div class="insight-block">
+    <h4>🏗️ Insight 10: Two Application Creators — Broker vs Contractor</h4>
+    <p>
+      Applications have a <code>creator</code> field (<code>SuretyApplicationCreator.Broker</code> or
+      <code>SuretyApplicationCreator.Contractor</code>). Contractor-created applications start as
+      <code>Contractor_Draft</code> and go through a submission flow. Broker-created applications
+      start directly as <code>Draft_New</code>. The broker dashboard shows contractor-created applications
+      as "New Request" with a special indicator (<code>isNewClientApplication</code>).
+    </p>
+  </div>
+</div>
+<!-- SECTION 12 -->
+<div class="section" id="s12">
+  <div class="section-number">Section 12</div>
+  <h2 class="section-title">Important Technical Insights</h2>
+  <p class="section-subtitle">Architectural patterns, design decisions, and technical nuances that affect how you write and debug code</p>
+
+  <h3>Pattern 1: Reactive Denormalization via Prisma Extension</h3>
+  <p>
+    The <code>statusForBroker</code> field is a pre-computed JSON field that stores the broker dashboard
+    status label. It is automatically recomputed every time a status changes, via the Prisma extension
+    in <code>suretyApplication.extension.ts</code>.
+  </p>
+  <p>
+    This is a <strong>reactive denormalization</strong> pattern — instead of computing the display status
+    on every read (which would be expensive), it's computed on every write and stored. The broker dashboard
+    can then simply read this field without any computation.
+  </p>
+
+  <div class="callout info">
+    <div class="callout-icon">💡</div>
+    <div class="callout-body">
+      <div class="callout-title">Why This Pattern?</div>
+      <p class="callout-text">
+        The broker dashboard status depends on multiple factors: application status, bond decision status,
+        task statuses (returned/updated), and whether bond forms exist. Computing this on every list query
+        would require joining multiple tables. Pre-computing and storing it makes list queries fast.
+      </p>
+    </div>
+  </div>
+
+  <h3>Pattern 2: statusBeforeFinalReview as a Manual Rollback</h3>
+  <p>
+    The system implements a manual rollback mechanism using snapshot fields. Before entering final review,
+    every entity saves its current status. If the review is withdrawn, everything is restored from the snapshot.
+    This is simpler than event sourcing but achieves the same goal for this specific use case.
+  </p>
+
+  <h3>Pattern 3: Checklist Number as a Configuration Key</h3>
+  <p>
+    Rather than storing form configuration in the database, the system uses a numeric key (1–28) that maps
+    to a hardcoded configuration in <code>applicationCheckList.provider.ts</code>. This is a
+    <strong>configuration-as-code</strong> pattern. The advantage is simplicity and type safety.
+    The disadvantage is that adding new application types requires code changes.
+  </p>
+
+  <h3>Pattern 4: Implicit State Machine</h3>
+  <p>
+    The application lifecycle is an implicit state machine. There is no formal state machine library —
+    instead, the valid transitions are enforced through guard conditions in each service method.
+    For example, <code>reopenTask()</code> checks <code>isApplicationFinalized()</code> and
+    <code>isTaskCompleted()</code> before allowing the transition.
+  </p>
+
+  <h3>Pattern 5: Raw SQL for JSON Field Sorting</h3>
+  <p>
+    The <code>getContractorBondApplications()</code> method uses <code>prisma.$queryRaw</code> with
+    dynamic <code>ORDER BY</code> clauses for sorting on JSON-extracted values. This is because
+    Prisma ORM doesn't support sorting on JSON fields natively in MySQL.
+  </p>
+
+  <pre><span class="lang-label">TypeScript — Raw SQL for JSON sorting</span><span class="kw">const</span> applications = <span class="kw">await</span> prisma.<span class="fn">$queryRaw</span>(Prisma.sql`
+  SELECT sa.id, sa.applicationName, ...
+  FROM SuretyApplication sa
+  WHERE sa.contractorId = ${contractorId}
+  ORDER BY
+    <span class="fn">JSON_UNQUOTE</span>(<span class="fn">JSON_EXTRACT</span>(sa.bondRequisition_projectDetails, <span class="str">'$.name'</span>)) ASC,
+    sa.createdAt DESC
+  LIMIT ${limit} OFFSET ${skip}
+`);</pre>
+
+  <h3>Pattern 6: Cron Jobs as Background State Machines</h3>
+  <p>
+    The <code>bidExpiryCheck</code> cron job is the only automated status transition in the system.
+    It runs every hour and checks all applications in <code>PendingBidOutcome_InBidding</code> status.
+    If the bid acceptance period has expired, it automatically moves them to <code>BidClosed</code>.
+  </p>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Cron Job</th>
+          <th>Schedule</th>
+          <th>What It Does</th>
+          <th>File</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>bidExpiryCheck</code></td>
+          <td>Every hour</td>
+          <td>Auto-closes expired bid bonds</td>
+          <td><code>bidExpiryCheck.cron.ts</code></td>
+        </tr>
+        <tr>
+          <td><code>finalReviewReminder</code></td>
+          <td>Every 2 hours</td>
+          <td>Sends reminders for pending final reviews</td>
+          <td><code>finalReviewReminder.cron.ts</code></td>
+        </tr>
+        <tr>
+          <td><code>pdfConversion</code></td>
+          <td>Every 1 minute</td>
+          <td>Converts uploaded documents to PDF</td>
+          <td><code>pdfConversion.cron.ts</code></td>
+        </tr>
+        <tr>
+          <td><code>aiScan</code></td>
+          <td>Every 5 minutes</td>
+          <td>AI scanning of uploaded documents</td>
+          <td><code>aiScan.cron.ts</code></td>
+        </tr>
+        <tr>
+          <td><code>suretyDocRequestNotification</code></td>
+          <td>Every 5 minutes</td>
+          <td>Sends document request notifications</td>
+          <td><code>suretyDocRequestNotification.cron.ts</code></td>
+        </tr>
+        <tr>
+          <td><code>planExpiryNotification</code></td>
+          <td>Every 2 hours</td>
+          <td>Notifies about expiring subscription plans</td>
+          <td><code>planExpiryNotification.cron.ts</code></td>
+        </tr>
+        <tr>
+          <td><code>standardizedData</code></td>
+          <td>Every 5 minutes</td>
+          <td>Processes standardized financial data</td>
+          <td><code>standardizedData.cron.ts</code></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Pattern 7: Audit Trail for Every Status Change</h3>
+  <p>
+    Every significant action is logged to the audit trail via <code>auditTrailService</code>.
+    The <code>AuditTrailActionType</code> enum has 26 distinct action types covering everything from
+    application creation to form assignment to document acceptance. This provides a complete history
+    of who did what and when.
+  </p>
+</div>
+<!-- SECTION 13 -->
+<div class="section" id="s13">
+  <div class="section-number">Section 13</div>
+  <h2 class="section-title">Hidden Complexities</h2>
+  <p class="section-subtitle">Non-obvious behaviors, edge cases, and subtle bugs that can trip up new developers</p>
+
+  <div class="callout danger">
+    <div class="callout-icon">🚨</div>
+    <div class="callout-body">
+      <div class="callout-title">Complexity 1: FinalReview_Updated Is Treated as Completed</div>
+      <p class="callout-text">
+        <code>isTaskCompleted()</code> returns <code>true</code> for <code>FinalReview_Updated</code>.
+        This means a task where the contractor made changes during final review is still counted as "done"
+        for progress purposes. The broker sees an indicator that changes were made, but the task doesn't
+        block the application from moving forward. This is intentional but non-obvious.
+      </p>
+    </div>
+  </div>
+
+  <div class="callout danger">
+    <div class="callout-icon">🚨</div>
+    <div class="callout-body">
+      <div class="callout-title">Complexity 2: PendingSuretyApproval_Reopened_By_Contractor Missing from Stage Provider</div>
+      <p class="callout-text">
+        <code>PendingSuretyApproval_Reopened_By_Contractor</code> is NOT included in the
+        <code>PendingSuretyApproval</code> stage list in <code>applicationStage.provider.ts → provideStatusesFromStage()</code>.
+        This means it won't appear in stage-filtered queries. This appears to be either a bug or an
+        intentional omission. Always check this when filtering by stage.
+      </p>
+    </div>
+  </div>
+
+  <div class="callout warning">
+    <div class="callout-icon">⚠️</div>
+    <div class="callout-body">
+      <div class="callout-title">Complexity 3: Draft_FormReturned and ClientReview_FormReturned Are Unused</div>
+      <p class="callout-text">
+        These statuses exist in the enum and stage provider but are not actively used in the current flow.
+        The system uses task-level <code>Returned</code> status + <code>hasReturnedTask</code> flag instead.
+        These appear to be legacy or planned statuses. Do not rely on them for business logic.
+      </p>
+    </div>
+  </div>
+
+  <div class="callout warning">
+    <div class="callout-icon">⚠️</div>
+    <div class="callout-body">
+      <div class="callout-title">Complexity 4: updateMany Bypasses the Prisma Extension</div>
+      <p class="callout-text">
+        The <code>statusForBroker</code> auto-sync extension only intercepts <code>update</code> (single record),
+        NOT <code>updateMany</code>. If any code uses <code>updateMany</code> to change statuses,
+        the <code>statusForBroker</code> field will become stale. Always use <code>update</code> for
+        status changes, or manually call the status recomputation after <code>updateMany</code>.
+      </p>
+    </div>
+  </div>
+
+  <div class="callout warning">
+    <div class="callout-icon">⚠️</div>
+    <div class="callout-body">
+      <div class="callout-title">Complexity 5: Bid Bond Auto-Close Has a Hardcoded 7-Day Grace Period</div>
+      <p class="callout-text">
+        The bid expiry calculation is: <code>tenderDate + acceptancePeriodInDays + 7</code>.
+        The extra 7 days is hardcoded in <code>bidExpiryCheck.cron.ts</code> and also in
+        <code>applicationService.getApplications()</code> for the reminder flag.
+        If this grace period needs to change, it must be updated in both places.
+      </p>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <div class="callout-icon">💡</div>
+    <div class="callout-body">
+      <div class="callout-title">Complexity 6: Personal Financial Task Has Special OR Condition in Queries</div>
+      <p class="callout-text">
+        When counting tasks for step completion, the query uses a special <code>OR</code> condition:
+        <code>key NOT IN [omitted keys] OR (key = personalFinancial AND keyId IS NOT NULL)</code>.
+        This is because the personal financial task template exists without a <code>keyId</code>
+        (it's a placeholder), but actual shareholder instances have a <code>keyId</code>.
+        Only instances with <code>keyId</code> count toward completion.
+      </p>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <div class="callout-icon">💡</div>
+    <div class="callout-body">
+      <div class="callout-title">Complexity 7: isTaskReturned Has a 48-Hour Time Window</div>
+      <p class="callout-text">
+        The <code>isTaskReturned()</code> function in <code>applicationStatus.helper.ts</code> only returns
+        <code>true</code> if the task was returned within the last 48 hours. This is used to show the
+        "New Activity" indicator on the broker dashboard. After 48 hours, the indicator disappears even
+        if the task is still in <code>Returned</code> status.
+      </p>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <div class="callout-icon">💡</div>
+    <div class="callout-body">
+      <div class="callout-title">Complexity 8: Commented-Out Code Reveals Business Rule Changes</div>
+      <p class="callout-text">
+        There is significant commented-out code in <code>applicationStatus.service.ts</code> that reveals
+        previous business rules. For example, the final review step used to be reopened when any form was
+        reopened, but this was removed: <em>"As per the new requirements, it is no longer mandatory to send
+        the application to final review after reopening a form."</em> Reading these comments gives important
+        context about why the current logic exists.
+      </p>
+    </div>
+  </div>
+</div>
+<!-- SECTION 14 -->
+<div class="section" id="s14">
+  <div class="section-number">Section 14</div>
+  <h2 class="section-title">Advice for New Developers</h2>
+  <p class="section-subtitle">Practical guidance for navigating, debugging, and extending this codebase effectively</p>
+
+  <h3>Where to Start Reading</h3>
+  <ol class="steps">
+    <li>
+      <div class="step-content">
+        <div class="step-title">Start with applicationStatus.service.ts</div>
+        <div class="step-desc">
+          This is the heart of the system. Every status transition lives here. Read it top to bottom
+          before touching anything else. It's 1,200+ lines but covers the entire workflow.
+          File: <code>src/modules/application/status/applicationStatus.service.ts</code>
+        </div>
+      </div>
+    </li>
+    <li>
+      <div class="step-content">
+        <div class="step-title">Understand the Three-Level Hierarchy</div>
+        <div class="step-desc">
+          Application → Step → Task. Status changes cascade upward. Always look for the cascade logic
+          in <code>completeTask()</code> and <code>returnReviewToBroker()</code>. If you change task
+          completion logic, you may affect step and application status.
+        </div>
+      </div>
+    </li>
+    <li>
+      <div class="step-content">
+        <div class="step-title">The checklistNumber Is Your Map</div>
+        <div class="step-desc">
+          When you see a bug about "wrong forms showing up" or "missing tasks," trace it to
+          <code>provideChecklistNumber()</code> in <code>applicationChecklistNumber.provider.ts</code>
+          and <code>provideStepsAndTasks()</code> in <code>applicationCheckList.provider.ts</code>.
+        </div>
+      </div>
+    </li>
+    <li>
+      <div class="step-content">
+        <div class="step-title">statusBeforeFinalReview Is a Snapshot, Not a History</div>
+        <div class="step-desc">
+          It only stores the last pre-review state. If you need full history, use the audit trail
+          (<code>AuditTrail</code> table). If you need to restore state, use <code>statusBeforeFinalReview</code>.
+        </div>
+      </div>
+    </li>
+    <li>
+      <div class="step-content">
+        <div class="step-title">The Prisma Extension Runs on Every Status Update</div>
+        <div class="step-desc">
+          If you're debugging why <code>statusForBroker</code> is wrong, check if the extension is being
+          triggered. It only fires on <code>update</code>, not <code>updateMany</code> or <code>upsert</code>.
+          File: <code>src/data/suretyApplication.extension.ts</code>
+        </div>
+      </div>
+    </li>
+    <li>
+      <div class="step-content">
+        <div class="step-title">Two Different "Reopen" Concepts</div>
+        <div class="step-desc">
+          Broker-reopen (task goes to <code>InProgress</code>) vs contractor-reopen (task goes to
+          <code>Reopened</code> then <code>Rework</code>). The distinction matters for email notifications
+          and status labels. Never confuse them.
+        </div>
+      </div>
+    </li>
+    <li>
+      <div class="step-content">
+        <div class="step-title">The terminalApplicationStatuses Array Is the Gate</div>
+        <div class="step-desc">
+          Many guards check <code>isApplicationFinalized()</code> which uses the
+          <code>terminalApplicationStatuses</code> array in <code>applicationStatus.provider.ts</code>.
+          If you add a new terminal status, add it here or guards will fail silently.
+        </div>
+      </div>
+    </li>
+    <li>
+      <div class="step-content">
+        <div class="step-title">Cron Jobs Are Your Only Automated Transitions</div>
+        <div class="step-desc">
+          The bid expiry check is the only automated status transition. Everything else is manual
+          (triggered by API calls). Don't assume status changes happen automatically unless you see
+          a cron job doing it.
+        </div>
+      </div>
+    </li>
+  </ol>
+
+  <h3>Common Debugging Scenarios</h3>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Symptom</th>
+          <th>Where to Look</th>
+          <th>Likely Cause</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Wrong forms showing in application</td>
+          <td><code>provideChecklistNumber()</code>, <code>provideStepsAndTasks()</code></td>
+          <td>Wrong checklist number computed for application type</td>
+        </tr>
+        <tr>
+          <td>Application stuck at Draft_New after all tasks completed</td>
+          <td><code>completeTask()</code> cascade logic</td>
+          <td>A task is excluded from counting but shouldn't be, or <code>provideTaskKeysToOmit</code> is wrong</td>
+        </tr>
+        <tr>
+          <td>statusForBroker showing wrong label</td>
+          <td><code>suretyApplication.extension.ts</code>, <code>provideApplicationStatusForBroker()</code></td>
+          <td>Extension not triggered (updateMany used), or logic in provider is wrong</td>
+        </tr>
+        <tr>
+          <td>Bid bond not auto-closing</td>
+          <td><code>bidExpiryCheck.cron.ts</code></td>
+          <td>Cron not running, tenderDate format invalid, acceptancePeriodInDays missing</td>
+        </tr>
+        <tr>
+          <td>Task can't be assigned to contractor</td>
+          <td><code>assignTaskToContractor()</code> guards</td>
+          <td>App is at/beyond decision stage, task already completed, task in final review</td>
+        </tr>
+        <tr>
+          <td>Final review not completing</td>
+          <td><code>returnReviewToBroker()</code> step counting logic</td>
+          <td>A step is not reaching <code>FinalReview_Completed</code>, check <code>stepsToExclude</code> list</td>
+        </tr>
+        <tr>
+          <td>Contractor can't submit bond request</td>
+          <td><code>submitApplicationToBroker()</code> validation</td>
+          <td>Required form validation failing, bondFormType = "Other" without attachment</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Key Files Reference</h3>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>File</th>
+          <th>Purpose</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>applicationStatus.service.ts</code></td>
+          <td>All status transitions — the core of the workflow</td>
+        </tr>
+        <tr>
+          <td><code>applicationStatus.provider.ts</code></td>
+          <td>Dashboard status computation, terminal statuses definition</td>
+        </tr>
+        <tr>
+          <td><code>applicationStatus.helper.ts</code></td>
+          <td>Helper functions: getTask, getApplication, isTaskReturned</td>
+        </tr>
+        <tr>
+          <td><code>application.helper.ts</code></td>
+          <td>Pure helper functions: isTaskCompleted, isApplicationFinalized, etc.</td>
+        </tr>
+        <tr>
+          <td><code>applicationCheckList.provider.ts</code></td>
+          <td>Checklist number → steps/tasks mapping (1–28)</td>
+        </tr>
+        <tr>
+          <td><code>applicationChecklistNumber.provider.ts</code></td>
+          <td>Determines which checklist number to use for an application type</td>
+        </tr>
+        <tr>
+          <td><code>applicationProductSelection.service.ts</code></td>
+          <td>Application creation, product selection, facility checks</td>
+        </tr>
+        <tr>
+          <td><code>contractorBondRequest.service.ts</code></td>
+          <td>Contractor-initiated bond request flow</td>
+        </tr>
+        <tr>
+          <td><code>suretyApplication.extension.ts</code></td>
+          <td>Prisma extension for auto-computing statusForBroker</td>
+        </tr>
+        <tr>
+          <td><code>applicationStage.provider.ts</code></td>
+          <td>Maps statuses to stages and vice versa</td>
+        </tr>
+        <tr>
+          <td><code>bidExpiryCheck.cron.ts</code></td>
+          <td>Automated bid bond expiry check</td>
+        </tr>
+        <tr>
+          <td><code>applicationStatus.controller.ts</code></td>
+          <td>HTTP endpoints for all status transitions</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+<!-- SECTION 15 -->
+<div class="section" id="s15">
+  <div class="section-number">Section 15</div>
+  <h2 class="section-title">Key Architectural Learnings</h2>
+  <p class="section-subtitle">The most important architectural patterns and design decisions in this system, and what they teach us</p>
+
+  <h3>Learning 1: Implicit State Machine Pattern</h3>
+  <p>
+    The application lifecycle is an <strong>implicit state machine</strong>. There is no formal state machine
+    library — instead, valid transitions are enforced through guard conditions in each service method.
+    This is pragmatic but has a cost: the valid state transitions are not documented in one place.
+    You have to read each method to understand what transitions are allowed.
+  </p>
+  <div class="callout info">
+    <div class="callout-icon">💡</div>
+    <div class="callout-body">
+      <div class="callout-title">Architectural Takeaway</div>
+      <p class="callout-text">
+        For future development, consider extracting the state transition rules into a centralized
+        state machine definition. This would make the valid transitions explicit and testable.
+        Libraries like XState or a simple transition table would work well here.
+      </p>
+    </div>
+  </div>
+
+  <h3>Learning 2: Reactive Denormalization for Read Performance</h3>
+  <p>
+    The <code>statusForBroker</code> field demonstrates a powerful pattern: compute expensive derived
+    data on write, store it, and read it cheaply. The Prisma extension makes this transparent —
+    callers don't need to know about the denormalization.
+  </p>
+  <p>
+    The tradeoff is that the computed field can become stale if the extension is bypassed.
+    This is a classic consistency vs. performance tradeoff.
+  </p>
+
+  <h3>Learning 3: Configuration-as-Code for Form Structure</h3>
+  <p>
+    The checklist number system (1–28) is configuration-as-code. The form structure is defined in
+    TypeScript, not in a database. This gives type safety and makes it easy to understand what forms
+    are included in each application type. The tradeoff is that adding new application types requires
+    a code deployment.
+  </p>
+
+  <h3>Learning 4: Transactional Cascade for Multi-Level Status Updates</h3>
+  <p>
+    The three-level cascade (task → step → application) inside a single Prisma transaction is a
+    clean solution to the consistency problem. If any level fails, the entire cascade rolls back.
+    This ensures the system never ends up in an inconsistent state where a task is completed but
+    its step is not updated.
+  </p>
+
+  <h3>Learning 5: Snapshot Pattern for Reversible Operations</h3>
+  <p>
+    The <code>statusBeforeFinalReview</code> snapshot pattern is a lightweight alternative to
+    event sourcing for reversible operations. It's simple, efficient, and sufficient for the
+    use case (one level of undo). For more complex undo requirements, event sourcing would be needed.
+  </p>
+
+  <h3>Learning 6: Separation of Concerns in the Module Structure</h3>
+  <p>
+    The application module is well-organized into sub-modules:
+  </p>
+  <ul>
+    <li><code>status/</code> — all status transitions and workflow logic</li>
+    <li><code>forms/</code> — form data management and validation</li>
+    <li><code>check-list/</code> — checklist configuration and management</li>
+    <li><code>product-selection/</code> — application creation and product selection</li>
+    <li><code>bond-request/</code> — contractor-initiated bond requests</li>
+    <li><code>tasks/</code> — task querying and management</li>
+    <li><code>common/</code> — shared utilities and the main application service</li>
+  </ul>
+  <p>
+    This separation makes it easy to find where specific logic lives. When you need to change
+    how tasks are assigned, you look in <code>status/</code>. When you need to change form validation,
+    you look in <code>forms/</code>.
+  </p>
+
+  <h3>Learning 7: The Dual Dashboard Status System</h3>
+  <p>
+    The system maintains two separate status representations:
+  </p>
+  <ul>
+    <li><strong>Internal status</strong> (<code>SuretyApplicationStatus</code>) — the precise workflow state used for business logic</li>
+    <li><strong>Dashboard status</strong> (<code>statusForBroker</code>) — a simplified, human-readable label for the UI</li>
+  </ul>
+  <p>
+    This separation is important. The internal status has 15 values with precise meanings.
+    The dashboard status has fewer, more user-friendly labels like "In Progress," "New Activity,"
+    "Pending Decision," etc. Never use the dashboard status for business logic — always use the internal status.
+  </p>
+
+  <h3>Summary: The Three Core Principles</h3>
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-icon">🔒</div>
+      <div class="card-title">Guard Everything</div>
+      <div class="card-text">
+        Every status transition has explicit guards. Before any state change, the system checks
+        who is performing the action, what the current state is, and whether the transition is valid.
+        Never skip guards when adding new transitions.
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-icon">⚡</div>
+      <div class="card-title">Cascade Atomically</div>
+      <div class="card-text">
+        Multi-level status updates (task → step → application) always happen inside a single
+        Prisma transaction. Never update statuses at multiple levels outside a transaction.
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-icon">📊</div>
+      <div class="card-title">Compute on Write</div>
+      <div class="card-text">
+        Derived data (like dashboard status) is computed when data changes, not when it's read.
+        This keeps read queries fast and simple. The Prisma extension handles this automatically.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     FOOTER
+============================================================ -->
+<div style="background: var(--primary); color: #94a3b8; text-align: center; padding: 3rem 2rem; font-size: 0.82rem; line-height: 1.8;">
+  <div style="font-size: 1.1rem; font-weight: 700; color: #fff; margin-bottom: 0.5rem;">⚡ Subtraid Platform</div>
+  <div>Surety Application System — Complete Business &amp; Technical Deep Dive</div>
+  <div style="margin-top: 0.5rem; color: #64748b;">
+    Generated On May 2026 · Internal Engineering Documentation · Confidential
+  </div>
+  <div style="margin-top: 1rem; font-size: 0.75rem; color: #475569;">
+    To save as PDF: Open in browser → File → Print → Save as PDF → Set margins to "Default" → Enable "Background graphics"
+  </div>
+</div>
+
+</body>
+</html>
